@@ -1,4 +1,3 @@
-import BottomSheet from './BottomSheet.vue'
-export * from './types'
+import './style.css'
 
-export default BottomSheet
+export { default as VueSpringBottomSheet } from './VueSpringBottomSheet.vue'

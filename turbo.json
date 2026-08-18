@@ -1,25 +1,17 @@
 {
-  "$schema": "https://turborepo.org/schema.json",
+  "$schema": "https://turbo.build/schema.json",
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".output/**", "dist/**"]
-    },
-    "type-check": {
-      "dependsOn": ["^type-check"]
-    },
-    "lint": {
-      "dependsOn": ["^lint"]
-    },
-    "format": {
-      "dependsOn": ["^format"]
+      "outputs": ["dist/**", ".nuxt/**", ".output/**"]
     },
     "dev": {
-      "persistent": true,
-      "cache": false
+      "cache": false,
+      "persistent": true
     },
-    "release": {
-      "cache": false
+    "typecheck": {
+      "dependsOn": ["^build", "^typecheck"],
+      "outputs": []
     }
   }
 }

@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "error",
+    "perf": "warn",
+    "suspicious": "warn"
+  },
+  "ignorePatterns": ["**/.nuxt/**", "**/.output/**", "**/.turbo/**", "**/dist/**"],
+  "plugins": ["typescript", "vue"]
+}

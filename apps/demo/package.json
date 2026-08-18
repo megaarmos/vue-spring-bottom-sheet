@@ -1,0 +1,21 @@
+{
+  "name": "@vue-spring-bottom-sheet/demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "preview": "nuxt preview",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "@douxcode/vue-spring-bottom-sheet": "workspace:*",
+    "nuxt": "^4.5.2",
+    "vue": "^3.5.41",
+    "vue-router": "^5.2.0"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vue-tsc": "3.2.4"
+  }
+}

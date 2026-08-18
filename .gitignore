@@ -1,33 +1,18 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
+# Dependencies
 node_modules
+
+# Build output
 dist
-dist-ssr
-*.local
-
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-# Turborepo
+.nuxt
+.output
 .turbo
 
-/packages/*/README.md
+# Local files
+.DS_Store
+*.local
+*.log
 
-# Vitepress
-apps/docs/.vitepress/dist
-apps/docs/.vitepress/cache
+# Editors
+.idea
+.vscode/*
+!.vscode/extensions.json

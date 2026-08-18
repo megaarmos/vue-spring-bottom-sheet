@@ -1,5 +1,0 @@
-export const SNAP_POINT_TOLERANCE_PX = 10
-
-export const MOVEMENT_THRESHOLD_PX = 3
-
-export const RUBBERBAND_ELASTICITY = 0.25

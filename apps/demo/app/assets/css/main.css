@@ -1,0 +1,54 @@
+:root {
+  color: #18221d;
+  background: #eef2e8;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.demo-page {
+  display: grid;
+  min-height: 100vh;
+  padding: 2rem;
+  place-items: center;
+}
+
+.demo-card {
+  width: min(100%, 42rem);
+  padding: clamp(2rem, 6vw, 4.5rem);
+  border: 1px solid #afbaa8;
+  border-radius: 1.5rem;
+  background: #f9fbf5;
+  box-shadow: 0 2rem 5rem rgb(47 64 54 / 12%);
+}
+
+.demo-card h1 {
+  margin: 0.25rem 0 1rem;
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+}
+
+.demo-eyebrow {
+  margin: 0;
+  color: #55705d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.vue-spring-bottom-sheet {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #d1d9cc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
+}

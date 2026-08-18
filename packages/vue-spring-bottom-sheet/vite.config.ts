@@ -1,31 +1,30 @@
-import { resolve } from 'path'
-import Vue from '@vitejs/plugin-vue'
+import { fileURLToPath, URL } from 'node:url'
+
+import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
-import Dts from 'vite-plugin-dts'
+import dts from 'vite-plugin-dts'
 
 export default defineConfig({
   plugins: [
-    Vue(),
-    Dts({
-      insertTypesEntry: true,
-      cleanVueFileName: true,
-      tsconfigPath: resolve(__dirname, 'tsconfig.app.json'),
+    vue(),
+    dts({
+      bundleTypes: true,
+      include: ['src'],
+      tsconfigPath: './tsconfig.json',
     }),
   ],
   build: {
+    emptyOutDir: true,
     lib: {
-      formats: ['es'],
-      name: 'vue-spring-bottom-sheet',
-      fileName: (_, name) => {
-        return `${name}.mjs`
-      },
-      entry: {
-        index: resolve(__dirname, 'src/index.ts'),
-      },
       cssFileName: 'style',
+      entry: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+      fileName: () => 'index.mjs',
+      formats: ['es'],
+      name: 'VueSpringBottomSheet',
     },
     rollupOptions: {
-      external: ['vue', '@vueuse/core', '@vueuse/integrations/useFocusTrap'],
+      external: ['vue'],
     },
+    sourcemap: true,
   },
 })
