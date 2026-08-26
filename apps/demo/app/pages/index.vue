@@ -16,14 +16,23 @@ const isOpen = ref(false)
 
       <ClientOnly>
         <VueSpringBottomSheet v-model="isOpen">
+          <template #header>
+            <h2 class="demo-sheet-title">Fixed header</h2>
+          </template>
+
           <div class="demo-sheet-body">
-            <h2 class="demo-sheet-title">Bottom Sheet Content</h2>
             <p class="demo-sheet-text">
-              This is a minimal bottom sheet. You can drag it down to dismiss, click the backdrop,
-              or press Escape.
+              Only this content area scrolls. The header and footer remain visible while you browse
+              the sheet.
             </p>
-            <button class="demo-button" @click="isOpen = false">Close</button>
+            <ol class="demo-sheet-list">
+              <li v-for="item in 12" :key="item">Scrollable content item {{ item }}</li>
+            </ol>
           </div>
+
+          <template #footer>
+            <button class="demo-button demo-sheet-action" @click="isOpen = false">Close</button>
+          </template>
         </VueSpringBottomSheet>
       </ClientOnly>
     </section>

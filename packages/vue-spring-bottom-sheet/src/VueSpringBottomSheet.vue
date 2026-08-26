@@ -57,19 +57,22 @@ const onKeyDown = (event: KeyboardEvent) => {
 }
 
 const onPointerUp = () => {
-  if (!isDragging.value) return
+  // Pointeract emits its swipe event later in the same pointerup dispatch.
+  queueMicrotask(() => {
+    if (!isDragging.value) return
 
-  const dragY = Math.max(y.value, 0)
-  const shouldClose =
-    props.dismissible && props.canSwipeClose && (swipedDown.value || y.value > props.threshold)
+    const dragY = Math.max(y.value, 0)
+    const shouldClose =
+      props.dismissible && props.canSwipeClose && (swipedDown.value || y.value > props.threshold)
 
-  if (shouldClose) {
-    close()
-  } else {
-    resetDrag()
-  }
+    if (shouldClose) {
+      close()
+    } else {
+      resetDrag()
+    }
 
-  emit('dragEnd', { y: dragY })
+    emit('dragEnd', { y: dragY })
+  })
 }
 
 watch(sheetElement, (element, _, onCleanup) => {

@@ -43,7 +43,7 @@
   border-top-left-radius: var(--vsbs-border-radius);
   border-top-right-radius: var(--vsbs-border-radius);
   box-shadow: var(--vsbs-shadow);
-  max-height: calc(100dvh - 3rem);
+  max-height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -63,6 +63,7 @@
 }
 
 .vue-spring-bottom-sheet__handle-wrapper {
+  flex: 0 0 auto;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -83,11 +84,13 @@
 }
 
 .vue-spring-bottom-sheet__header {
+  flex: 0 0 auto;
   padding: 0.5rem 1.5rem 0.75rem;
 }
 
 .vue-spring-bottom-sheet__content {
   flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 1.5rem 1.5rem;
@@ -96,6 +99,7 @@
 }
 
 .vue-spring-bottom-sheet__footer {
+  flex: 0 0 auto;
   padding: 0.75rem 1.5rem 1.5rem;
 }
 
