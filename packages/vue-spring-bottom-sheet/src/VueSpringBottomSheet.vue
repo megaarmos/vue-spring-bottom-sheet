@@ -10,6 +10,7 @@ const props = withDefaults(defineProps<BottomSheetProps>(), {
   dismissible: true,
   closeOnBackdrop: true,
   closeOnEscape: true,
+  canSwipeClose: true,
   handle: true,
   threshold: 80,
   teleportTo: 'body',
@@ -59,7 +60,8 @@ const onPointerUp = () => {
   if (!isDragging.value) return
 
   const dragY = Math.max(y.value, 0)
-  const shouldClose = props.dismissible && (swipedDown.value || y.value > props.threshold)
+  const shouldClose =
+    props.dismissible && props.canSwipeClose && (swipedDown.value || y.value > props.threshold)
 
   if (shouldClose) {
     close()
@@ -120,7 +122,7 @@ onUnmounted(() => {
 })
 
 const backdropStyle = computed(() => {
-  if (!isDragging.value || y.value <= 0) return {}
+  if (!isDragging.value || y.value <= 0 || !props.canSwipeClose) return {}
   const height = sheetElement.value?.offsetHeight || 300
   const progress = Math.min(y.value / height, 1)
   return {
@@ -135,8 +137,11 @@ const containerStyle = computed(() => {
     }
   }
   if (y.value === 0) return {}
+  const dragY = props.canSwipeClose
+    ? y.value
+    : rubberbandIfOutOfBounds(y.value, -sheetHeight.value, 0, 0.25)
   return {
-    transform: `translate3d(0, ${y.value}px, 0)`,
+    transform: `translate3d(0, ${dragY}px, 0)`,
   }
 })
 

@@ -3,6 +3,7 @@ export interface BottomSheetProps {
   dismissible?: boolean
   closeOnBackdrop?: boolean
   closeOnEscape?: boolean
+  canSwipeClose?: boolean
   handle?: boolean
   threshold?: number
   teleportTo?: string | false
