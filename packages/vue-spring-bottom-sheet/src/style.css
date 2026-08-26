@@ -1,3 +1,119 @@
+:root {
+  --vsbs-bg: #ffffff;
+  --vsbs-text: #18221d;
+  --vsbs-backdrop-bg: rgba(0, 0, 0, 0.45);
+  --vsbs-handle-bg: rgba(0, 0, 0, 0.2);
+  --vsbs-shadow: 0 -10px 40px rgba(0, 0, 0, 0.12);
+  --vsbs-border-radius: 20px;
+  --vsbs-max-width: 640px;
+  --vsbs-z-index: 9999;
+}
+
 .vue-spring-bottom-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: var(--vsbs-z-index);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  pointer-events: auto;
   box-sizing: border-box;
+}
+
+.vue-spring-bottom-sheet *,
+.vue-spring-bottom-sheet *::before,
+.vue-spring-bottom-sheet *::after {
+  box-sizing: border-box;
+}
+
+.vue-spring-bottom-sheet__backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--vsbs-backdrop-bg);
+  will-change: opacity;
+}
+
+.vue-spring-bottom-sheet__container {
+  position: relative;
+  width: 100%;
+  max-width: var(--vsbs-max-width);
+  margin: 0 auto;
+  background: var(--vsbs-bg);
+  color: var(--vsbs-text);
+  border-top-left-radius: var(--vsbs-border-radius);
+  border-top-right-radius: var(--vsbs-border-radius);
+  box-shadow: var(--vsbs-shadow);
+  max-height: calc(100dvh - 3rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  will-change: transform;
+}
+
+.vue-spring-bottom-sheet__container:not(.is-dragging) {
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.vue-spring-bottom-sheet__backdrop:not(.is-dragging) {
+  transition: opacity 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.vue-spring-bottom-sheet__handle-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 14px 0 8px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.vue-spring-bottom-sheet__handle-wrapper:active {
+  cursor: grabbing;
+}
+
+.vue-spring-bottom-sheet__handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--vsbs-handle-bg);
+}
+
+.vue-spring-bottom-sheet__header {
+  padding: 0.5rem 1.5rem 0.75rem;
+}
+
+.vue-spring-bottom-sheet__content {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 1.5rem 1.5rem;
+  touch-action: pan-y;
+  user-select: auto;
+}
+
+.vue-spring-bottom-sheet__footer {
+  padding: 0.75rem 1.5rem 1.5rem;
+}
+
+/* Transitions */
+.vsbs-sheet-enter-active,
+.vsbs-sheet-leave-active {
+  transition: opacity 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.vsbs-sheet-enter-active .vue-spring-bottom-sheet__container,
+.vsbs-sheet-leave-active .vue-spring-bottom-sheet__container {
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.vsbs-sheet-enter-from,
+.vsbs-sheet-leave-to {
+  opacity: 0;
+}
+
+.vsbs-sheet-enter-from .vue-spring-bottom-sheet__container,
+.vsbs-sheet-leave-to .vue-spring-bottom-sheet__container {
+  transform: translate3d(0, 100%, 0) !important;
 }

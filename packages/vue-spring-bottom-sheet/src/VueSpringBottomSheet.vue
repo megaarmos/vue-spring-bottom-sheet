@@ -1,35 +1,134 @@
 <script setup lang="ts">
-import { Drag, MultitouchPanZoom, Pointeract, PreventDefault } from 'pointeract'
-import { onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import { Drag, Pointeract, PreventDefault, Swipe } from 'pointeract'
+import { clamp } from 'remeda'
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import type { BottomSheetDragEndEvent, BottomSheetDragEvent, BottomSheetProps } from './types'
 
-const yourElement = useTemplateRef<HTMLElement>('yourElement')
-const x = ref(0)
+const props = withDefaults(defineProps<BottomSheetProps>(), {
+  modelValue: false,
+  dismissible: true,
+  closeOnBackdrop: true,
+  closeOnEscape: true,
+  handle: true,
+  threshold: 80,
+  teleportTo: 'body',
+})
+
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean]
+  open: []
+  close: []
+  drag: [payload: BottomSheetDragEvent]
+  dragEnd: [payload: BottomSheetDragEndEvent]
+}>()
+
+const sheetElement = useTemplateRef<HTMLElement>('sheetElement')
 const y = ref(0)
+const isDragging = ref(false)
+const swipedDown = ref(false)
 
-let pointeract: InstanceType<typeof Pointeract> | null = null
+const resetDrag = () => {
+  y.value = 0
+  isDragging.value = false
+  swipedDown.value = false
+}
 
-watch(yourElement, (element, _, onCleanup) => {
+const close = () => {
+  if (!props.dismissible && props.modelValue) return
+  emit('update:modelValue', false)
+  emit('close')
+  resetDrag()
+}
+
+const onBackdropClick = () => {
+  if (props.dismissible && props.closeOnBackdrop) {
+    close()
+  }
+}
+
+const onKeyDown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && props.dismissible && props.closeOnEscape && props.modelValue) {
+    close()
+  }
+}
+
+const onPointerUp = () => {
+  if (!isDragging.value) return
+
+  const dragY = y.value
+  const shouldClose = props.dismissible && (swipedDown.value || y.value > props.threshold)
+
+  if (shouldClose) {
+    close()
+  } else {
+    resetDrag()
+  }
+
+  emit('dragEnd', { y: dragY })
+}
+
+watch(sheetElement, (element, _, onCleanup) => {
   if (!element) return
 
-  pointeract = new Pointeract({ element }, [Drag, MultitouchPanZoom, PreventDefault])
+  const pointeract = new Pointeract({ element }, [Drag, Swipe, PreventDefault])
     .start()
     .on('drag', (e) => {
-      x.value += e.deltaX
-      y.value += e.deltaY
+      isDragging.value = true
+
+      y.value = clamp(y.value + e.deltaY, { min: 0, max: element.offsetHeight })
+
+      emit('drag', { y: y.value, deltaY: e.deltaY })
     })
-    .on('pan', (e) => {
-      x.value += e.deltaX
-      y.value += e.deltaY
+    .on('swipe', (e) => {
+      if (e.direction.includes('down')) {
+        swipedDown.value = true
+      }
     })
 
   onCleanup(() => {
-    pointeract?.dispose()
-    pointeract = null
+    pointeract.dispose()
   })
 })
 
+watch(
+  () => props.modelValue,
+  (isOpen) => {
+    resetDrag()
+
+    if (isOpen) {
+      nextTick(() => {
+        emit('open')
+      })
+    }
+  },
+)
+
+onMounted(() => {
+  window.addEventListener('pointerup', onPointerUp)
+  window.addEventListener('pointercancel', onPointerUp)
+  window.addEventListener('keydown', onKeyDown)
+})
+
 onUnmounted(() => {
-  pointeract?.dispose()
+  window.removeEventListener('pointerup', onPointerUp)
+  window.removeEventListener('pointercancel', onPointerUp)
+  window.removeEventListener('keydown', onKeyDown)
+})
+
+const backdropStyle = computed(() => {
+  if (!isDragging.value || y.value <= 0) return {}
+  const sheetHeight = sheetElement.value?.offsetHeight || 300
+  const progress = Math.min(y.value / sheetHeight, 1)
+  return {
+    opacity: 1 - progress,
+  }
+})
+
+const containerStyle = computed(() => {
+  if (y.value === 0) return {}
+  return {
+    transform: `translate3d(0, ${y.value}px, 0)`,
+  }
 })
 
 defineOptions({
@@ -38,26 +137,40 @@ defineOptions({
 </script>
 
 <template>
-  <div
-    ref="yourElement"
-    class="vue-spring-bottom-sheet"
-    :style="{
-      transform: `translate3d(${x}px, ${y}px, 0)`,
-    }"
-  ></div>
+  <Teleport :to="teleportTo || 'body'" :disabled="!teleportTo">
+    <Transition name="vsbs-sheet">
+      <div v-if="modelValue" class="vue-spring-bottom-sheet" role="dialog" aria-modal="true">
+        <div
+          class="vue-spring-bottom-sheet__backdrop"
+          :class="{ 'is-dragging': isDragging }"
+          :style="backdropStyle"
+          @click="onBackdropClick"
+        />
+        <div
+          ref="sheetElement"
+          class="vue-spring-bottom-sheet__container"
+          :class="{ 'is-dragging': isDragging }"
+          :style="containerStyle"
+        >
+          <div v-if="handle" class="vue-spring-bottom-sheet__handle-wrapper">
+            <slot name="handle">
+              <div class="vue-spring-bottom-sheet__handle" />
+            </slot>
+          </div>
+
+          <div v-if="$slots.header" class="vue-spring-bottom-sheet__header">
+            <slot name="header" />
+          </div>
+
+          <div class="vue-spring-bottom-sheet__content">
+            <slot />
+          </div>
+
+          <div v-if="$slots.footer" class="vue-spring-bottom-sheet__footer">
+            <slot name="footer" />
+          </div>
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
 </template>
-
-<style scoped>
-.vue-spring-bottom-sheet {
-  width: 100px;
-  height: 100px;
-  background-color: aquamarine;
-  touch-action: none;
-  user-select: none;
-  cursor: grab;
-}
-
-.vue-spring-bottom-sheet:active {
-  cursor: grabbing;
-}
-</style>

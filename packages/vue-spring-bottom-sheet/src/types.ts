@@ -1,0 +1,18 @@
+export interface BottomSheetProps {
+  modelValue?: boolean
+  dismissible?: boolean
+  closeOnBackdrop?: boolean
+  closeOnEscape?: boolean
+  handle?: boolean
+  threshold?: number
+  teleportTo?: string | false
+}
+
+export interface BottomSheetDragEvent {
+  y: number
+  deltaY: number
+}
+
+export interface BottomSheetDragEndEvent {
+  y: number
+}
