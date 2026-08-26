@@ -3,6 +3,7 @@ import { Drag, Pointeract, PreventDefault, Swipe } from 'pointeract'
 import { clamp } from 'remeda'
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import type { BottomSheetDragEndEvent, BottomSheetDragEvent, BottomSheetProps } from './types'
+import { rubberbandIfOutOfBounds } from './utils/rubberbandIfOutOfBounds'
 
 const props = withDefaults(defineProps<BottomSheetProps>(), {
   modelValue: false,
@@ -24,11 +25,13 @@ const emit = defineEmits<{
 
 const sheetElement = useTemplateRef<HTMLElement>('sheetElement')
 const y = ref(0)
+const sheetHeight = ref(0)
 const isDragging = ref(false)
 const swipedDown = ref(false)
 
 const resetDrag = () => {
   y.value = 0
+  sheetHeight.value = 0
   isDragging.value = false
   swipedDown.value = false
 }
@@ -55,7 +58,7 @@ const onKeyDown = (event: KeyboardEvent) => {
 const onPointerUp = () => {
   if (!isDragging.value) return
 
-  const dragY = y.value
+  const dragY = Math.max(y.value, 0)
   const shouldClose = props.dismissible && (swipedDown.value || y.value > props.threshold)
 
   if (shouldClose) {
@@ -73,11 +76,12 @@ watch(sheetElement, (element, _, onCleanup) => {
   const pointeract = new Pointeract({ element }, [Drag, Swipe, PreventDefault])
     .start()
     .on('drag', (e) => {
+      if (!isDragging.value) sheetHeight.value = element.offsetHeight
       isDragging.value = true
 
-      y.value = clamp(y.value + e.deltaY, { min: 0, max: element.offsetHeight })
+      y.value = clamp(y.value + e.deltaY, { max: sheetHeight.value })
 
-      emit('drag', { y: y.value, deltaY: e.deltaY })
+      emit('drag', { y: Math.max(y.value, 0), deltaY: e.deltaY })
     })
     .on('swipe', (e) => {
       if (e.direction.includes('down')) {
@@ -117,14 +121,19 @@ onUnmounted(() => {
 
 const backdropStyle = computed(() => {
   if (!isDragging.value || y.value <= 0) return {}
-  const sheetHeight = sheetElement.value?.offsetHeight || 300
-  const progress = Math.min(y.value / sheetHeight, 1)
+  const height = sheetElement.value?.offsetHeight || 300
+  const progress = Math.min(y.value / height, 1)
   return {
     opacity: 1 - progress,
   }
 })
 
 const containerStyle = computed(() => {
+  if (y.value < 0) {
+    return {
+      paddingBottom: `${rubberbandIfOutOfBounds(-y.value, -sheetHeight.value, 0, 0.25)}px`,
+    }
+  }
   if (y.value === 0) return {}
   return {
     transform: `translate3d(0, ${y.value}px, 0)`,
