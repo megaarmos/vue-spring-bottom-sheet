@@ -3,11 +3,34 @@
 Vue 3 bottom sheet component library. The v4 API is currently under development.
 
 ```ts
-import { VueSpringBottomSheet } from '@douxcode/vue-spring-bottom-sheet'
+import { Sheet, VueSpringBottomSheet } from '@douxcode/vue-spring-bottom-sheet'
 import '@douxcode/vue-spring-bottom-sheet/style.css'
 ```
 
-Use the named slots for a header and footer that stay fixed while the default slot scrolls:
+Use the compound API when you want full control over the sheet structure. `Sheet.Header` includes
+the drag handle, and only `Sheet.Content` scrolls:
+
+```vue
+<Sheet v-model="isOpen">
+  <Sheet.Container>
+    <Sheet.Header>
+      <h2>Sheet title</h2>
+    </Sheet.Header>
+
+    <Sheet.Content>
+      <p>Your content here</p>
+    </Sheet.Content>
+
+    <Sheet.Footer>
+      <button @click="isOpen = false">Close</button>
+    </Sheet.Footer>
+  </Sheet.Container>
+
+  <Sheet.Backdrop />
+</Sheet>
+```
+
+The original slot API remains available:
 
 ```vue
 <VueSpringBottomSheet v-model="isOpen">

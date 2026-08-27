@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Drag, Pointeract, PreventDefault, Swipe } from 'pointeract'
 import { clamp } from 'remeda'
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
-import type { BottomSheetDragEndEvent, BottomSheetDragEvent, BottomSheetProps } from './types'
+import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue'
+import { sheetContextKey } from './SheetParts'
+import type { BottomSheetEmits, BottomSheetProps } from './types'
 import { rubberbandIfOutOfBounds } from './utils/rubberbandIfOutOfBounds'
 
-const props = withDefaults(defineProps<BottomSheetProps>(), {
+const props = withDefaults(defineProps<BottomSheetProps & { compound?: boolean }>(), {
   modelValue: false,
   dismissible: true,
   closeOnBackdrop: true,
@@ -14,17 +15,12 @@ const props = withDefaults(defineProps<BottomSheetProps>(), {
   handle: true,
   threshold: 80,
   teleportTo: 'body',
+  compound: false,
 })
 
-const emit = defineEmits<{
-  'update:modelValue': [value: boolean]
-  open: []
-  close: []
-  drag: [payload: BottomSheetDragEvent]
-  dragEnd: [payload: BottomSheetDragEndEvent]
-}>()
+const emit = defineEmits<BottomSheetEmits>()
 
-const sheetElement = useTemplateRef<HTMLElement>('sheetElement')
+const sheetElement = ref<HTMLElement | null>(null)
 const y = ref(0)
 const sheetHeight = ref(0)
 const isDragging = ref(false)
@@ -148,6 +144,15 @@ const containerStyle = computed(() => {
   }
 })
 
+provide(sheetContextKey, {
+  sheetElement,
+  isDragging,
+  handle: computed(() => props.handle),
+  backdropStyle,
+  containerStyle,
+  onBackdropClick,
+})
+
 defineOptions({
   name: 'VueSpringBottomSheet',
 })
@@ -157,36 +162,40 @@ defineOptions({
   <Teleport :to="teleportTo || 'body'" :disabled="!teleportTo">
     <Transition name="vsbs-sheet">
       <div v-if="modelValue" class="vue-spring-bottom-sheet" role="dialog" aria-modal="true">
-        <div
-          class="vue-spring-bottom-sheet__backdrop"
-          :class="{ 'is-dragging': isDragging }"
-          :style="backdropStyle"
-          @click="onBackdropClick"
-        />
-        <div
-          ref="sheetElement"
-          class="vue-spring-bottom-sheet__container"
-          :class="{ 'is-dragging': isDragging }"
-          :style="containerStyle"
-        >
-          <div v-if="handle" class="vue-spring-bottom-sheet__handle-wrapper">
-            <slot name="handle">
-              <div class="vue-spring-bottom-sheet__handle" />
-            </slot>
-          </div>
+        <slot v-if="compound" />
 
-          <div v-if="$slots.header" class="vue-spring-bottom-sheet__header">
-            <slot name="header" />
-          </div>
+        <template v-else>
+          <div
+            class="vue-spring-bottom-sheet__backdrop"
+            :class="{ 'is-dragging': isDragging }"
+            :style="backdropStyle"
+            @click="onBackdropClick"
+          />
+          <div
+            ref="sheetElement"
+            class="vue-spring-bottom-sheet__container"
+            :class="{ 'is-dragging': isDragging }"
+            :style="containerStyle"
+          >
+            <div v-if="handle" class="vue-spring-bottom-sheet__handle-wrapper">
+              <slot name="handle">
+                <div class="vue-spring-bottom-sheet__handle" />
+              </slot>
+            </div>
 
-          <div class="vue-spring-bottom-sheet__content">
-            <slot />
-          </div>
+            <div v-if="$slots.header" class="vue-spring-bottom-sheet__header">
+              <slot name="header" />
+            </div>
 
-          <div v-if="$slots.footer" class="vue-spring-bottom-sheet__footer">
-            <slot name="footer" />
+            <div class="vue-spring-bottom-sheet__content">
+              <slot />
+            </div>
+
+            <div v-if="$slots.footer" class="vue-spring-bottom-sheet__footer">
+              <slot name="footer" />
+            </div>
           </div>
-        </div>
+        </template>
       </div>
     </Transition>
   </Teleport>

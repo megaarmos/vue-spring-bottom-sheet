@@ -17,3 +17,11 @@ export interface BottomSheetDragEvent {
 export interface BottomSheetDragEndEvent {
   y: number
 }
+
+export interface BottomSheetEmits {
+  'update:modelValue': [value: boolean]
+  open: []
+  close: []
+  drag: [payload: BottomSheetDragEvent]
+  dragEnd: [payload: BottomSheetDragEndEvent]
+}

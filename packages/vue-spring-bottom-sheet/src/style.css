@@ -29,12 +29,14 @@
 .vue-spring-bottom-sheet__backdrop {
   position: fixed;
   inset: 0;
+  z-index: 0;
   background: var(--vsbs-backdrop-bg);
   will-change: opacity;
 }
 
 .vue-spring-bottom-sheet__container {
   position: relative;
+  z-index: 1;
   width: 100%;
   max-width: var(--vsbs-max-width);
   margin: 0 auto;
@@ -70,6 +72,10 @@
   padding: 14px 0 8px;
   cursor: grab;
   touch-action: none;
+}
+
+.vue-spring-bottom-sheet__header-region {
+  flex: 0 0 auto;
 }
 
 .vue-spring-bottom-sheet__handle-wrapper:active {
