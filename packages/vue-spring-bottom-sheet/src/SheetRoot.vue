@@ -6,8 +6,9 @@ defineOptions({
   name: 'SheetRoot',
 })
 
+const model = defineModel({ type: Boolean, default: false })
+
 const props = withDefaults(defineProps<BottomSheetProps>(), {
-  modelValue: false,
   dismissible: true,
   closeOnBackdrop: true,
   closeOnEscape: true,
@@ -22,9 +23,9 @@ const emit = defineEmits<BottomSheetEmits>()
 
 <template>
   <VueSpringBottomSheet
+    v-model="model"
     v-bind="props"
     compound
-    @update:model-value="emit('update:modelValue', $event)"
     @open="emit('open')"
     @close="emit('close')"
     @drag="emit('drag', $event)"

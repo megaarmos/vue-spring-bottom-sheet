@@ -1,5 +1,4 @@
 export interface BottomSheetProps {
-  modelValue?: boolean
   dismissible?: boolean
   closeOnBackdrop?: boolean
   closeOnEscape?: boolean
@@ -19,7 +18,6 @@ export interface BottomSheetDragEndEvent {
 }
 
 export interface BottomSheetEmits {
-  'update:modelValue': [value: boolean]
   open: []
   close: []
   drag: [payload: BottomSheetDragEvent]

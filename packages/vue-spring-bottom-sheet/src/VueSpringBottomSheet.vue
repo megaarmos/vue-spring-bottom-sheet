@@ -6,8 +6,9 @@ import { sheetContextKey } from './SheetParts'
 import type { BottomSheetEmits, BottomSheetProps } from './types'
 import { rubberbandIfOutOfBounds } from './utils/rubberbandIfOutOfBounds'
 
+const model = defineModel({ type: Boolean, default: false })
+
 const props = withDefaults(defineProps<BottomSheetProps & { compound?: boolean }>(), {
-  modelValue: false,
   dismissible: true,
   closeOnBackdrop: true,
   closeOnEscape: true,
@@ -34,8 +35,8 @@ const resetDrag = () => {
 }
 
 const close = () => {
-  if (!props.dismissible && props.modelValue) return
-  emit('update:modelValue', false)
+  if (!props.dismissible && model.value) return
+  model.value = false
   emit('close')
   resetDrag()
 }
@@ -47,7 +48,7 @@ const onBackdropClick = () => {
 }
 
 const onKeyDown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape' && props.dismissible && props.closeOnEscape && props.modelValue) {
+  if (event.key === 'Escape' && props.dismissible && props.closeOnEscape && model.value) {
     close()
   }
 }
@@ -95,18 +96,15 @@ watch(sheetElement, (element, _, onCleanup) => {
   })
 })
 
-watch(
-  () => props.modelValue,
-  (isOpen) => {
-    resetDrag()
+watch(model, (isOpen) => {
+  resetDrag()
 
-    if (isOpen) {
-      nextTick(() => {
-        emit('open')
-      })
-    }
-  },
-)
+  if (isOpen) {
+    nextTick(() => {
+      emit('open')
+    })
+  }
+})
 
 onMounted(() => {
   window.addEventListener('pointerup', onPointerUp)
@@ -161,7 +159,7 @@ defineOptions({
 <template>
   <Teleport :to="teleportTo || 'body'" :disabled="!teleportTo">
     <Transition name="vsbs-sheet">
-      <div v-if="modelValue" class="vue-spring-bottom-sheet" role="dialog" aria-modal="true">
+      <div v-if="model" class="vue-spring-bottom-sheet" role="dialog" aria-modal="true">
         <slot v-if="compound" />
 
         <template v-else>
