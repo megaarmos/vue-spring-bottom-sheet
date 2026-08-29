@@ -13,6 +13,7 @@ const props = withDefaults(defineProps<BottomSheetProps & { compound?: boolean }
   closeOnBackdrop: true,
   closeOnEscape: true,
   canSwipeClose: true,
+  expandOnContentDrag: false,
   handle: true,
   threshold: 80,
   teleportTo: 'body',
@@ -75,9 +76,22 @@ const onPointerUp = () => {
 watch(sheetElement, (element, _, onCleanup) => {
   if (!element) return
 
+  let dragStartedInContent = false
+  const onPointerDown = (event: PointerEvent) => {
+    const content =
+      event.target instanceof Element
+        ? event.target.closest('.vue-spring-bottom-sheet__content')
+        : null
+    dragStartedInContent = content !== null && element.contains(content)
+  }
+
+  element.addEventListener('pointerdown', onPointerDown)
+
   const pointeract = new Pointeract({ element }, [Drag, Swipe, PreventDefault])
     .start()
     .on('drag', (e) => {
+      if (dragStartedInContent && !props.expandOnContentDrag) return
+
       if (!isDragging.value) sheetHeight.value = element.offsetHeight
       isDragging.value = true
 
@@ -86,12 +100,15 @@ watch(sheetElement, (element, _, onCleanup) => {
       emit('drag', { y: Math.max(y.value, 0), deltaY: e.deltaY })
     })
     .on('swipe', (e) => {
+      if (dragStartedInContent && !props.expandOnContentDrag) return
+
       if (e.direction.includes('down')) {
         swipedDown.value = true
       }
     })
 
   onCleanup(() => {
+    element.removeEventListener('pointerdown', onPointerDown)
     pointeract.dispose()
   })
 })
@@ -159,7 +176,13 @@ defineOptions({
 <template>
   <Teleport :to="teleportTo || 'body'" :disabled="!teleportTo">
     <Transition name="vsbs-sheet">
-      <div v-if="model" class="vue-spring-bottom-sheet" role="dialog" aria-modal="true">
+      <div
+        v-if="model"
+        class="vue-spring-bottom-sheet"
+        role="dialog"
+        aria-modal="true"
+        :style="{ '--vsbs-content-touch-action': expandOnContentDrag ? 'none' : 'pan-y' }"
+      >
         <slot v-if="compound" />
 
         <template v-else>

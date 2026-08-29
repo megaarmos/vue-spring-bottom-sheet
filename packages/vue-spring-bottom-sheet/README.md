@@ -45,3 +45,6 @@ The original slot API remains available:
   </template>
 </VueSpringBottomSheet>
 ```
+
+By default, dragging inside the content only scrolls it. Set `expandOnContentDrag` to let content
+drag gestures move and expand the sheet instead.

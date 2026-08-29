@@ -100,7 +100,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 1.5rem 1.5rem;
-  touch-action: pan-y;
+  touch-action: var(--vsbs-content-touch-action, pan-y);
   user-select: auto;
 }
 

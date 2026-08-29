@@ -15,7 +15,7 @@ const isOpen = ref(false)
       <button class="demo-button" @click="isOpen = true">Open Bottom Sheet</button>
 
       <ClientOnly>
-        <Sheet v-model="isOpen">
+        <Sheet v-model="isOpen" :expand-on-content-drag="true">
           <Sheet.Container>
             <Sheet.Header>
               <h2 class="demo-sheet-title">Compound bottom sheet</h2>

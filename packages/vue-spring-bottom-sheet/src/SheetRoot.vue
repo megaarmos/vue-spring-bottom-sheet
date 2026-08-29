@@ -13,6 +13,7 @@ const props = withDefaults(defineProps<BottomSheetProps>(), {
   closeOnBackdrop: true,
   closeOnEscape: true,
   canSwipeClose: true,
+  expandOnContentDrag: false,
   handle: true,
   threshold: 80,
   teleportTo: 'body',
