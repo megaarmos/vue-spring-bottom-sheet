@@ -16,7 +16,8 @@
     "lint:fix": "oxlint . --fix",
     "release": "semantic-release",
     "release:dry-run": "semantic-release --dry-run --no-ci",
-    "typecheck": "turbo run typecheck"
+    "typecheck": "turbo run typecheck",
+    "test": "bun test"
   },
   "devDependencies": {
     "@semantic-release/commit-analyzer": "^13.0.1",

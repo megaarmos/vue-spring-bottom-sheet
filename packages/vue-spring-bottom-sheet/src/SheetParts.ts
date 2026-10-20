@@ -15,6 +15,7 @@ interface SheetContext {
   handle: ComputedRef<boolean>
   backdropStyle: ComputedRef<CSSProperties>
   containerStyle: ComputedRef<CSSProperties>
+  contentStyle: ComputedRef<CSSProperties>
   onBackdropClick: () => void
 }
 
@@ -102,8 +103,16 @@ export const SheetContent = defineComponent({
   name: 'VueSpringBottomSheetContent',
   inheritAttrs: false,
   setup(_, { attrs, slots }) {
+    const context = useSheetContext()
     return () =>
-      h('div', mergeProps({ class: 'vue-spring-bottom-sheet__content' }, attrs), slots.default?.())
+      h(
+        'div',
+        mergeProps(
+          { class: 'vue-spring-bottom-sheet__content', style: context.contentStyle.value },
+          attrs,
+        ),
+        slots.default?.(),
+      )
   },
 })
 

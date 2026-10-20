@@ -64,6 +64,15 @@
   transition: opacity 0.35s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* Resizing the real container keeps the header, content, and footer inside every snap height. */
+.vue-spring-bottom-sheet.has-snap-points .vue-spring-bottom-sheet__container:not(.is-dragging) {
+  transition: height 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.vue-spring-bottom-sheet__container.is-dragging {
+  transition: none;
+}
+
 .vue-spring-bottom-sheet__handle-wrapper {
   flex: 0 0 auto;
   display: flex;
@@ -128,4 +137,11 @@
 .vsbs-sheet-enter-from .vue-spring-bottom-sheet__container,
 .vsbs-sheet-leave-to .vue-spring-bottom-sheet__container {
   transform: translate3d(0, 100%, 0) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vue-spring-bottom-sheet,
+  .vue-spring-bottom-sheet * {
+    transition: none !important;
+  }
 }

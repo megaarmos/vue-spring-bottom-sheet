@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { BottomSheetEmits, BottomSheetProps } from './types'
+import type { BottomSheetEmits, BottomSheetInstance, BottomSheetProps } from './types'
+import { computed, ref } from 'vue'
 import VueSpringBottomSheet from './VueSpringBottomSheet.vue'
 
 defineOptions({
@@ -20,10 +21,17 @@ const props = withDefaults(defineProps<BottomSheetProps>(), {
 })
 
 const emit = defineEmits<BottomSheetEmits>()
+const sheet = ref<BottomSheetInstance | null>(null)
+const snapTo = (index: number): void => {
+  sheet.value?.snapTo(index)
+}
+const currentSnap = computed(() => sheet.value?.currentSnap ?? -1)
+defineExpose({ snapTo, currentSnap })
 </script>
 
 <template>
   <VueSpringBottomSheet
+    ref="sheet"
     v-model="model"
     v-bind="props"
     compound
@@ -31,6 +39,7 @@ const emit = defineEmits<BottomSheetEmits>()
     @close="emit('close')"
     @drag="emit('drag', $event)"
     @drag-end="emit('dragEnd', $event)"
+    @snap="emit('snap', $event)"
   >
     <slot />
   </VueSpringBottomSheet>
