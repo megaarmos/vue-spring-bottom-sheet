@@ -101,7 +101,7 @@ const selected = computed(() => examples.find((example) => example.id === route.
 const id = computed(() => selected.value?.id)
 const dark = computed(() => ['apple-music', 'apple-maps', 'slack-message'].includes(id.value ?? ''))
 const isOpen = ref(false)
-const closeButton = ref<HTMLButtonElement | null>(null)
+const sheetTitle = ref<HTMLHeadingElement | null>(null)
 const recipientInput = ref<HTMLInputElement | null>(null)
 const launcher = ref<HTMLElement | null>(null)
 const boxes = ref(1)
@@ -218,7 +218,7 @@ function shuffle() {
 function opened() {
   scrollPosition.value = 'top'
   if (id.value === 'slack-message') recipientInput.value?.focus()
-  else closeButton.value?.focus()
+  else sheetTitle.value?.focus()
 }
 function snapMap(index: number) {
   sheet.value?.snapTo(Math.max(1, Math.min(index, 3)))
@@ -476,19 +476,12 @@ onUnmounted(() => {
           >
             <h2
               id="sheet-title"
+              ref="sheetTitle"
+              tabindex="-1"
               :class="{ 'sr-only': !['slack-message', 'apple-maps'].includes(id ?? '') }"
             >
               {{ selected.heading }}
             </h2>
-            <button
-              v-if="id !== 'apple-maps'"
-              ref="closeButton"
-              class="icon-button sheet-close"
-              aria-label="Close sheet"
-              @click="isOpen = false"
-            >
-              <DemoIcon name="close" />
-            </button>
           </div>
           <div v-if="id === 'apple-maps'" class="map-search">
             <DemoIcon name="search" /><input

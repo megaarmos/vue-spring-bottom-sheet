@@ -15,7 +15,6 @@ const paths: Record<string, string> = {
     'm8 22 3-7-3-3 2-6 5 2 3 5m-7-5-4 5-4 1m8 1 5 8M13 4a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z',
   phone: 'M6 2h12v20H6V2Zm4 3h4m-3 14h2',
   back: 'm15 5-7 7 7 7',
-  close: 'm6 6 12 12M6 18 18 6',
   search: 'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-2 4 7 7',
   edit: 'M14 3h7v7m0-7L10 14M11 4H3v17h17v-8',
   play: 'm8 4 12 8-12 8V4Z',

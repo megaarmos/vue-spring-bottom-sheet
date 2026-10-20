@@ -262,20 +262,6 @@ input::placeholder {
   width: 24px;
   height: 24px;
 }
-.sheet-close {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.compact-heading .sheet-close {
-  top: -13px;
-  width: 36px;
-  height: 36px;
-  padding: 8px;
-  z-index: 2;
-  background: #fff;
-}
 .box-list {
   display: flex;
   flex-direction: column;
@@ -338,12 +324,6 @@ input::placeholder {
 }
 .photo-header .sheet-heading {
   position: static;
-}
-.photo-header .sheet-close {
-  top: 8px;
-  transform: none;
-  color: #000;
-  background: #fff;
 }
 .custom-form {
   padding: 16px;
@@ -627,10 +607,6 @@ input::placeholder {
   color-scheme: dark;
   scrollbar-color: #666 #222;
 }
-.sheet-apple-music .compact-heading .sheet-close {
-  color: #fff;
-  background: #222;
-}
 .sheet-apple-music {
   height: calc(100dvh - 24px);
 }
@@ -779,10 +755,6 @@ input::placeholder {
 }
 .sheet-slack-message {
   height: calc(100dvh - 24px);
-}
-.sheet-slack-message .sheet-close {
-  left: 8px;
-  right: auto;
 }
 .recipient-search {
   position: sticky;
@@ -962,13 +934,6 @@ input::placeholder {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-}
-.sheet-apple-maps .sheet-close {
-  top: 0;
-  right: 14px;
-  width: 32px;
-  height: 32px;
-  z-index: 2;
 }
 .map-search {
   display: flex;
