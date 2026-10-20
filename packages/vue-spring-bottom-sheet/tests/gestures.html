@@ -1,0 +1,284 @@
+<!doctype html>
+<!-- Run `bun run --cwd packages/vue-spring-bottom-sheet vite`, then open /tests/gestures.html. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Bottom sheet gesture checks</title>
+    <style>
+      * {
+        transition: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <pre id="results">Running...</pre>
+    <div id="fixture"></div>
+    <script type="module">
+      import { createApp, h, nextTick, reactive, ref } from 'vue'
+      import { Sheet, VueSpringBottomSheet } from '../src/index.ts'
+      import '../src/style.css'
+
+      const results = document.querySelector('#results')
+      let checks = 0
+      function check(condition, message) {
+        if (!condition) throw new Error(message)
+        checks++
+        results.textContent = `${checks} checks passed`
+      }
+      const settle = async () => {
+        await new Promise(requestAnimationFrame)
+        await nextTick()
+      }
+      const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds))
+
+      function pointer(target, type, y, x = 20, options = {}) {
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerType: 'mouse',
+            pointerId: 1,
+            isPrimary: true,
+            button: 0,
+            clientX: x,
+            clientY: y,
+            ...options,
+          }),
+        )
+      }
+      async function drag(target, distance, ending = 'pointerup', horizontal = 0, duration = 12) {
+        pointer(target, 'pointerdown', 100)
+        await pause(duration)
+        pointer(window, 'pointermove', 100 + distance, 20 + horizontal)
+        pointer(window, ending, 100 + distance, 20 + horizontal)
+        await settle()
+      }
+      async function touchDrag(target, distance, ending = 'touchend') {
+        const options = { pointerType: 'touch' }
+        pointer(target, 'pointerdown', 100, 20, options)
+        await pause(12)
+        pointer(window, 'pointermove', 100 + distance, 20, options)
+        const touchMove = new TouchEvent('touchmove', { bubbles: true, cancelable: true })
+        target.dispatchEvent(touchMove)
+        pointer(
+          window,
+          ending === 'touchcancel' ? 'pointercancel' : 'pointerup',
+          100 + distance,
+          20,
+          options,
+        )
+        await settle()
+        return touchMove.defaultPrevented
+      }
+
+      async function run(compound) {
+        const name = compound ? 'compound' : 'slots'
+        const props = reactive({
+          modelValue: true,
+          teleportTo: false,
+          snapPoints: [0, 0.5, 1],
+          initialSnap: 0,
+          dismissible: false,
+          canSwipeClose: true,
+          expandOnContentDrag: false,
+          style: { height: '400px' },
+        })
+        const sheet = ref(null)
+        let opens = 0
+        let closes = 0
+        let drags = 0
+        let dragEnds = 0
+        const header = () => [h('button', 'Header'), h('input', { value: 'Editable' })]
+        const content = () => h('div', { style: { height: '600px' } }, 'Scrollable content')
+        const app = createApp({
+          render: () =>
+            h(
+              compound ? Sheet : VueSpringBottomSheet,
+              {
+                ...props,
+                ref: sheet,
+                'onUpdate:modelValue': (value) => (props.modelValue = value),
+                onOpen: () => opens++,
+                onClose: () => closes++,
+                onDrag: () => drags++,
+                onDragEnd: () => dragEnds++,
+              },
+              compound
+                ? {
+                    default: () => [
+                      h(Sheet.Container, null, {
+                        default: () => [
+                          h(Sheet.Header, null, { default: header }),
+                          h(Sheet.Content, null, { default: content }),
+                        ],
+                      }),
+                      h(Sheet.Backdrop),
+                    ],
+                  }
+                : { header, default: content },
+            ),
+        })
+        app.mount('#fixture')
+        try {
+          await settle()
+          const container = () => document.querySelector('.vue-spring-bottom-sheet__container')
+          const handle = () => document.querySelector('.vue-spring-bottom-sheet__handle-wrapper')
+          const body = () => document.querySelector('.vue-spring-bottom-sheet__content')
+          check(sheet.value.currentSnap === 1, `${name}: persistent initial snap is visible`)
+          check(opens === 1, `${name}: initially open emits once`)
+          sheet.value.snapTo(2)
+          await settle()
+          check(sheet.value.currentSnap === 2, `${name}: exposed snapTo works`)
+          sheet.value.snapTo(0)
+          check(sheet.value.currentSnap === 2, `${name}: persistent sheet rejects closed snap`)
+
+          props.dismissible = true
+          props.initialSnap = 1
+          sheet.value.snapTo(1)
+          await settle()
+          await drag(handle(), 190, 'pointercancel')
+          check(
+            props.modelValue && sheet.value.currentSnap === 1,
+            `${name}: pointer cancel restores snap`,
+          )
+          await touchDrag(handle(), 190, 'touchcancel')
+          check(
+            props.modelValue && sheet.value.currentSnap === 1,
+            `${name}: touch cancel restores snap`,
+          )
+          check(
+            closes === 0 && dragEnds === 2,
+            `${name}: cancellation ends each drag without closing`,
+          )
+          pointer(handle(), 'pointerdown', 100, 20, { pointerType: 'touch' })
+          pointer(window, 'pointermove', 290, 20, { pointerType: 'touch' })
+          pointer(handle(), 'pointerdown', 100, 20, {
+            pointerType: 'touch',
+            pointerId: 2,
+            isPrimary: false,
+          })
+          pointer(window, 'pointerup', 290, 20, { pointerType: 'touch' })
+          pointer(window, 'pointerup', 100, 20, {
+            pointerType: 'touch',
+            pointerId: 2,
+            isPrimary: false,
+          })
+          await settle()
+          check(
+            props.modelValue && sheet.value.currentSnap === 1 && dragEnds === 3,
+            `${name}: a second finger cancels the sheet drag once`,
+          )
+
+          const beforeIgnored = drags
+          await drag(body(), 190)
+          await drag(handle(), 20, 'pointerup', 200)
+          await drag(document.querySelector('input'), 190)
+          check(
+            drags === beforeIgnored,
+            `${name}: content, horizontal gestures, and inputs are ignored`,
+          )
+          props.expandOnContentDrag = true
+          await settle()
+          await touchDrag(body(), -200)
+          check(sheet.value.currentSnap === 2, `${name}: content drag expands to full height`)
+          check(body().style.overflowY === 'auto', `${name}: full-height content scrolls`)
+          check(
+            await touchDrag(body(), 100, 'touchcancel'),
+            `${name}: sheet dragging prevents native scrolling`,
+          )
+          body().scrollTop = 100
+          await settle()
+          check(
+            !(await touchDrag(body(), 100)),
+            `${name}: content scrolling keeps its native default`,
+          )
+          check(
+            sheet.value.currentSnap === 2 && body().scrollTop === 100,
+            `${name}: scrolling stays native`,
+          )
+
+          sheet.value.snapTo(1)
+          props.canSwipeClose = false
+          await settle()
+          check(body().scrollTop === 0, `${name}: collapsing resets content scroll`)
+          await drag(handle(), 500)
+          check(
+            props.modelValue && sheet.value.currentSnap === 1,
+            `${name}: swipe lock excludes zero snap`,
+          )
+          props.canSwipeClose = true
+          await drag(handle(), 500)
+          check(!props.modelValue && closes === 1, `${name}: release at zero closes once`)
+          props.modelValue = true
+          await settle()
+          check(opens === 2 && sheet.value.currentSnap === 1, `${name}: reopening resets state`)
+
+          props.style.height = '200px'
+          await settle()
+          await settle()
+          check(
+            container().style.height === '100px',
+            `${name}: resize preserves the selected index`,
+          )
+          props.snapPoints = undefined
+          await settle()
+          check(
+            sheet.value.currentSnap === -1 && !container().style.height,
+            `${name}: content-height mode restores`,
+          )
+          await drag(handle(), 200, 'pointercancel')
+          check(
+            props.modelValue && !container().style.transform,
+            `${name}: content-height cancellation resets`,
+          )
+          props.canSwipeClose = false
+          await drag(handle(), 200)
+          check(
+            props.modelValue && !container().style.transform,
+            `${name}: content-height swipe lock resets`,
+          )
+          props.canSwipeClose = true
+          await drag(handle(), 20, 'pointerup', 0, 250)
+          check(props.modelValue, `${name}: slow drag below threshold stays open`)
+          await drag(handle(), 20)
+          check(!props.modelValue && closes === 2, `${name}: short downward swipe closes`)
+          props.modelValue = true
+          await settle()
+          await touchDrag(handle(), 200)
+          check(!props.modelValue && closes === 3, `${name}: content-height touch drag closes`)
+          props.modelValue = true
+          await settle()
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+          await settle()
+          check(!props.modelValue && closes === 4, `${name}: Escape closes after reopening`)
+
+          props.modelValue = true
+          await settle()
+          pointer(handle(), 'pointerdown', 100)
+          pointer(window, 'pointermove', 150)
+          const beforeUnmount = [drags, dragEnds, closes].join()
+          app.unmount()
+          pointer(window, 'pointermove', 300)
+          pointer(window, 'pointerup', 300)
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+          check(
+            [drags, dragEnds, closes].join() === beforeUnmount,
+            `${name}: unmount removes active listeners`,
+          )
+        } finally {
+          if (sheet.value) app.unmount()
+        }
+      }
+
+      try {
+        await run(false)
+        await run(true)
+        results.dataset.status = 'passed'
+      } catch (error) {
+        results.dataset.status = 'failed'
+        results.textContent += `\nFAILED: ${error.message}`
+        throw error
+      }
+    </script>
+  </body>
+</html>

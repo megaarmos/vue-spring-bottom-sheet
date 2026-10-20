@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { Drag, Pointeract, Swipe } from 'pointeract'
-import { clamp } from 'remeda'
-import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue'
-import type { VNode } from 'vue'
+import { BaseModule, Drag, Pointeract, Swipe } from 'pointeract'
+import { computed, nextTick, provide, ref, watch } from 'vue'
+import type { CSSProperties, VNode } from 'vue'
 import { sheetContextKey } from './SheetParts'
 import type { BottomSheetEmits, BottomSheetProps } from './types'
 import { rubberbandIfOutOfBounds } from './utils/rubberbandIfOutOfBounds'
@@ -50,19 +49,18 @@ const snapProgress = computed(() => {
 })
 const currentSnap = computed(() => snapIndex.value)
 const dragOffset = ref(0)
-const sheetHeight = ref(0)
+const dragStartHeight = ref(0)
 const isDragging = ref(false)
-const swipedDown = ref(false)
+const canDragClose = computed(() => props.dismissible && props.canSwipeClose)
 
 const resetDrag = () => {
   dragOffset.value = 0
-  sheetHeight.value = 0
+  dragStartHeight.value = 0
   isDragging.value = false
-  swipedDown.value = false
 }
 
 const close = () => {
-  if (!props.dismissible && model.value) return
+  if (!model.value || !props.dismissible) return
   model.value = false
   emit('close')
   resetDrag()
@@ -92,25 +90,10 @@ const snapTo = (index: number) => {
   }
 }
 
-watch(rootElement, (element, _, onCleanup) => {
-  if (!element) return
-  const measure = () => {
-    availableHeight.value = element.clientHeight
-  }
-  measure()
-  const observer = new ResizeObserver(measure)
-  observer.observe(element)
-  onCleanup(() => observer.disconnect())
-})
-
 watch(
   [model, resolvedSnapPoints],
   ([open, points]) => {
-    if (!open) {
-      snapIndex.value = -1
-      return
-    }
-    if (!hasSnapPoints.value) {
+    if (!open || !hasSnapPoints.value) {
       snapIndex.value = -1
       return
     }
@@ -119,67 +102,98 @@ watch(
       throw new RangeError('A non-dismissible sheet needs at least one visible snap point.')
     }
     const initial = props.initialSnap ?? points.indexOf(maxSnapHeight.value)
-    snapTo(snapIndex.value === -1 ? initial : Math.min(snapIndex.value, points.length - 1))
+    let index = snapIndex.value === -1 ? initial : Math.min(snapIndex.value, points.length - 1)
+    if (!props.dismissible && points[index] === 0) index = points.indexOf(minSnapHeight.value)
+    snapTo(index)
   },
   { flush: 'post' },
 )
 
 const onBackdropClick = () => {
-  if (props.dismissible && props.closeOnBackdrop) {
+  if (props.closeOnBackdrop) {
     close()
   }
 }
 
 const onKeyDown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape' && props.dismissible && props.closeOnEscape && model.value) {
+  if (event.key === 'Escape' && props.closeOnEscape) {
     close()
   }
 }
 
-const onPointerUp = () => {
-  if (hasSnapPoints.value) return
-  // Pointeract emits its swipe event later in the same pointerup dispatch.
-  queueMicrotask(() => {
-    if (!isDragging.value) return
+watch(rootElement, (element, _, onCleanup) => {
+  resetDrag()
+  if (!element) return
 
-    const dragY = Math.max(dragOffset.value, 0)
-    const shouldClose =
-      props.dismissible &&
-      props.canSwipeClose &&
-      (swipedDown.value || dragOffset.value > props.threshold)
-
-    if (shouldClose) {
-      close()
-    } else {
-      resetDrag()
-    }
-
-    emit('dragEnd', { y: dragY })
+  const measure = () => {
+    availableHeight.value = element.clientHeight
+  }
+  measure()
+  const observer = new ResizeObserver(measure)
+  observer.observe(element)
+  window.addEventListener('keydown', onKeyDown)
+  nextTick(() => {
+    if (model.value) emit('open')
   })
-}
+  onCleanup(() => {
+    observer.disconnect()
+    window.removeEventListener('keydown', onKeyDown)
+  })
+})
 
 watch([sheetElement, hasSnapPoints], ([element, snapping], _, onCleanup) => {
   if (!element) return
 
-  if (snapping) {
-    type Gesture = {
-      x: number
-      y: number
-      height: number
-      lastY: number
-      time: number
-      velocity: number
-      content: Element | null
-      mode: 'pending' | 'drag' | 'scroll'
-    }
-    let gesture: Gesture | null = null
-    let pointerId: number | null = null
-    let touchId: number | null = null
-    let blockClick = false
+  type Gesture = {
+    x: number
+    y: number
+    content: Element | null
+  }
+  let gesture: Gesture | null = null
+  let swipeVelocity = 0
+  let blockClick = false
 
-    const start = (x: number, y: number, target: EventTarget | null) => {
+  const endGesture = (cancelled = false) => {
+    if (gesture && isDragging.value && model.value) {
+      const dragY = snapping
+        ? maxSnapHeight.value - snapHeight.value
+        : Math.max(dragOffset.value, 0)
+      if (snapping) {
+        const index = cancelled
+          ? snapIndex.value
+          : nearestSnapPoint(
+              resolvedSnapPoints.value,
+              snapHeight.value,
+              swipeVelocity,
+              canDragClose.value,
+            )
+        snapTo(index)
+      } else if (
+        !cancelled &&
+        canDragClose.value &&
+        (dragOffset.value > props.threshold || swipeVelocity < 0)
+      ) {
+        close()
+      }
+      blockClick = true
+      emit('dragEnd', { y: dragY })
+    }
+    resetDrag()
+    gesture = null
+    swipeVelocity = 0
+  }
+
+  class SheetGesture extends BaseModule {
+    onPointerDown = (event: PointerEvent) => {
+      if (this.pointers.size !== 1 || event.button !== 0 || !event.isPrimary) {
+        endGesture(true)
+        return
+      }
       blockClick = false
+      swipeVelocity = 0
       gesture = null
+      resetDrag()
+      const target = event.target
       if (
         !(target instanceof Element) ||
         target.closest('input, textarea, select, [contenteditable="true"]')
@@ -187,213 +201,101 @@ watch([sheetElement, hasSnapPoints], ([element, snapping], _, onCleanup) => {
         return
       const content = target.closest('.vue-spring-bottom-sheet__content')
       if (content && !props.expandOnContentDrag) return
-      gesture = {
-        x,
-        y,
-        height: element.getBoundingClientRect().height,
-        lastY: y,
-        time: performance.now(),
-        velocity: 0,
-        content,
-        mode: 'pending',
-      }
+      dragStartHeight.value = this.element.getBoundingClientRect().height
+      gesture = { x: 0, y: 0, content }
     }
-    const move = (x: number, y: number, event: Event) => {
+
+    onPointerUp = () => {
+      if (this.pointers.size === 0) endGesture()
+    }
+  }
+
+  // Release runs after Swipe, so settling uses Pointeract's velocity without deferring events.
+  const pointeract = new Pointeract({ element }, [Drag, Swipe, SheetGesture])
+    .on('drag', (event) => {
       if (!gesture || !model.value) return
-      const deltaY = y - gesture.y
-      if (gesture.mode === 'pending') {
-        if (Math.max(Math.abs(x - gesture.x), Math.abs(deltaY)) < 5) return
-        // Let the browser own horizontal gestures and native scrolling in an expanded sheet.
+      gesture.x += event.deltaX
+      gesture.y += event.deltaY
+      if (!isDragging.value) {
+        if (Math.max(Math.abs(gesture.x), Math.abs(gesture.y)) < 5) return
         if (
-          Math.abs(x - gesture.x) > Math.abs(deltaY) ||
-          (gesture.content &&
-            gesture.height >= maxSnapHeight.value - 1 &&
-            (gesture.content.scrollTop > 0 || deltaY < 0))
+          Math.abs(gesture.x) > Math.abs(gesture.y) ||
+          (snapping &&
+            gesture.content &&
+            dragStartHeight.value >= maxSnapHeight.value - 1 &&
+            (gesture.content.scrollTop > 0 || gesture.y < 0))
         ) {
-          gesture.mode = 'scroll'
-        } else {
-          gesture.mode = 'drag'
-          isDragging.value = true
+          gesture = null
+          return
         }
+        isDragging.value = true
       }
-      if (gesture.mode !== 'drag') return
-      if (event.cancelable) event.preventDefault()
-      const now = performance.now()
-      const pointerDeltaY = y - gesture.lastY
-      const elapsed = now - gesture.time
-      if (elapsed > 0) gesture.velocity = (gesture.lastY - y) / elapsed
-      gesture.lastY = y
-      gesture.time = now
-      const minHeight = props.dismissible && props.canSwipeClose ? 0 : minSnapHeight.value
+
+      if (!snapping) {
+        dragOffset.value = Math.min(gesture.y, dragStartHeight.value)
+        emit('drag', { y: Math.max(dragOffset.value, 0), deltaY: event.deltaY })
+        return
+      }
+
+      const minHeight = canDragClose.value ? 0 : minSnapHeight.value
       snapHeight.value = Math.max(
         0,
         Math.min(
           maxSnapHeight.value,
-          rubberbandIfOutOfBounds(gesture.height - deltaY, minHeight, maxSnapHeight.value, 0.15),
+          rubberbandIfOutOfBounds(
+            dragStartHeight.value - gesture.y,
+            minHeight,
+            maxSnapHeight.value,
+            0.15,
+          ),
         ),
       )
       emit('drag', {
         y: maxSnapHeight.value - snapHeight.value,
-        deltaY: pointerDeltaY,
+        deltaY: event.deltaY,
         height: snapHeight.value,
         progress: snapProgress.value,
       })
-    }
-    const end = (cancelled = false) => {
-      if (gesture?.mode === 'drag' && model.value) {
-        const dragY = maxSnapHeight.value - snapHeight.value
-        const velocity = cancelled || performance.now() - gesture.time > 100 ? 0 : gesture.velocity
-        const index = nearestSnapPoint(
-          resolvedSnapPoints.value,
-          snapHeight.value,
-          velocity,
-          props.dismissible && props.canSwipeClose,
-        )
-        blockClick = true
-        snapTo(index)
-        emit('dragEnd', { y: dragY })
-      }
-      isDragging.value = false
-      gesture = null
-      pointerId = null
-      touchId = null
-    }
-    const pointerDown = (event: PointerEvent) => {
-      if (event.pointerType === 'touch' || event.button !== 0 || !event.isPrimary) return
-      pointerId = event.pointerId
-      start(event.clientX, event.clientY, event.target)
-    }
-    const pointerMove = (event: PointerEvent) => {
-      if (event.pointerId === pointerId) move(event.clientX, event.clientY, event)
-    }
-    const pointerUp = (event: PointerEvent) => {
-      if (event.pointerId === pointerId) end(event.type === 'pointercancel')
-    }
-    const touchStart = (event: TouchEvent) => {
-      if (event.touches.length !== 1) {
-        end(true)
-        return
-      }
-      const touch = event.touches[0]!
-      touchId = touch.identifier
-      start(touch.clientX, touch.clientY, event.target)
-    }
-    const touchMove = (event: TouchEvent) => {
-      if (event.touches.length !== 1) {
-        end(true)
-        return
-      }
-      const touch = Array.from(event.touches).find((item) => item.identifier === touchId)
-      if (touch) move(touch.clientX, touch.clientY, event)
-    }
-    const touchEnd = (event: TouchEvent) => {
-      if (Array.from(event.changedTouches).some((touch) => touch.identifier === touchId))
-        end(event.type === 'touchcancel')
-    }
-    const cancel = () => end(true)
-    const click = (event: MouseEvent) => {
-      if (!blockClick || event.detail === 0) return
-      event.preventDefault()
-      event.stopPropagation()
-      blockClick = false
-    }
-    element.addEventListener('pointerdown', pointerDown)
-    element.addEventListener('touchstart', touchStart, { passive: true })
-    element.addEventListener('click', click, true)
-    window.addEventListener('pointermove', pointerMove, { passive: false })
-    window.addEventListener('pointerup', pointerUp)
-    window.addEventListener('pointercancel', pointerUp)
-    window.addEventListener('touchmove', touchMove, { passive: false })
-    window.addEventListener('touchend', touchEnd)
-    window.addEventListener('touchcancel', touchEnd)
-    window.addEventListener('blur', cancel)
-    onCleanup(() => {
-      gesture = null
-      isDragging.value = false
-      element.removeEventListener('pointerdown', pointerDown)
-      element.removeEventListener('touchstart', touchStart)
-      element.removeEventListener('click', click, true)
-      window.removeEventListener('pointermove', pointerMove)
-      window.removeEventListener('pointerup', pointerUp)
-      window.removeEventListener('pointercancel', pointerUp)
-      window.removeEventListener('touchmove', touchMove)
-      window.removeEventListener('touchend', touchEnd)
-      window.removeEventListener('touchcancel', touchEnd)
-      window.removeEventListener('blur', cancel)
     })
-    return
-  }
-
-  let dragStartedInContent = false
-  const onPointerDown = (event: PointerEvent) => {
-    const content =
-      event.target instanceof Element
-        ? event.target.closest('.vue-spring-bottom-sheet__content')
-        : null
-    dragStartedInContent = content !== null && element.contains(content)
-  }
-
-  element.addEventListener('pointerdown', onPointerDown)
-
-  const pointeract = new Pointeract({ element }, [Drag, Swipe])
+    .on('swipe', (event) => {
+      if (!gesture || !isDragging.value) return
+      if (event.direction === 'up') swipeVelocity = event.velocity
+      if (event.direction === 'down') swipeVelocity = -event.velocity
+    })
     .start()
-    .on('drag', (e) => {
-      if (dragStartedInContent && !props.expandOnContentDrag) return
 
-      if (!isDragging.value) sheetHeight.value = element.offsetHeight
-      isDragging.value = true
+  const preventScrollDuringDrag = (event: TouchEvent) => {
+    if (isDragging.value && event.cancelable) event.preventDefault()
+  }
 
-      dragOffset.value = clamp(dragOffset.value + e.deltaY, { max: sheetHeight.value })
+  const cancel = () => endGesture(true)
+  const click = (event: MouseEvent) => {
+    if (!blockClick || event.detail === 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    blockClick = false
+  }
 
-      emit('drag', { y: Math.max(dragOffset.value, 0), deltaY: e.deltaY })
-    })
-    .on('swipe', (e) => {
-      if (dragStartedInContent && !props.expandOnContentDrag) return
-
-      if (e.direction.includes('down')) {
-        swipedDown.value = true
-      }
-    })
-
+  const controller = new AbortController()
+  const { signal } = controller
+  element.addEventListener('touchmove', preventScrollDuringDrag, { signal, passive: false })
+  element.addEventListener('click', click, { signal, capture: true })
+  window.addEventListener('pointercancel', cancel, { signal })
+  window.addEventListener('blur', cancel, { signal })
   onCleanup(() => {
-    element.removeEventListener('pointerdown', onPointerDown)
     pointeract.dispose()
-  })
-})
-
-watch(
-  model,
-  (isOpen) => {
+    controller.abort()
+    gesture = null
     resetDrag()
-
-    if (isOpen) {
-      nextTick(() => {
-        if (model.value) emit('open')
-      })
-    }
-  },
-  { immediate: true },
-)
-
-onMounted(() => {
-  window.addEventListener('pointerup', onPointerUp)
-  window.addEventListener('pointercancel', onPointerUp)
-  window.addEventListener('keydown', onKeyDown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('pointerup', onPointerUp)
-  window.removeEventListener('pointercancel', onPointerUp)
-  window.removeEventListener('keydown', onKeyDown)
+  })
 })
 
 const backdropStyle = computed(() => {
   if (hasSnapPoints.value && maxSnapHeight.value > 0) {
     return { opacity: Math.max(0, Math.min(snapHeight.value / maxSnapHeight.value, 1)) }
   }
-  if (!isDragging.value || dragOffset.value <= 0 || !props.canSwipeClose) return {}
-  const height = sheetElement.value?.offsetHeight || 300
-  const progress = Math.min(dragOffset.value / height, 1)
+  if (!isDragging.value || dragOffset.value <= 0 || !canDragClose.value) return {}
+  const progress = Math.min(dragOffset.value / dragStartHeight.value, 1)
   return {
     opacity: 1 - progress,
   }
@@ -405,31 +307,26 @@ const containerStyle = computed(() => {
   }
   if (dragOffset.value < 0) {
     return {
-      paddingBottom: `${rubberbandIfOutOfBounds(-dragOffset.value, -sheetHeight.value, 0, 0.25)}px`,
+      paddingBottom: `${rubberbandIfOutOfBounds(-dragOffset.value, -dragStartHeight.value, 0, 0.25)}px`,
     }
   }
   if (dragOffset.value === 0) return {}
-  const dragY = props.canSwipeClose
+  const dragY = canDragClose.value
     ? dragOffset.value
-    : rubberbandIfOutOfBounds(dragOffset.value, -sheetHeight.value, 0, 0.25)
+    : rubberbandIfOutOfBounds(dragOffset.value, -dragStartHeight.value, 0, 0.25)
   return {
     transform: `translate3d(0, ${dragY}px, 0)`,
   }
 })
 
-const contentStyle = computed(() =>
+const contentStyle = computed<CSSProperties>(() =>
   hasSnapPoints.value
-    ? { overflowY: isExpanded.value && !isDragging.value ? ('auto' as const) : ('hidden' as const) }
+    ? { overflowY: isExpanded.value && !isDragging.value ? 'auto' : 'hidden' }
     : {},
 )
 const rootStyle = computed(() => ({
-  '--vsbs-content-touch-action': hasSnapPoints.value
-    ? props.expandOnContentDrag && !isExpanded.value
-      ? 'none'
-      : 'pan-y'
-    : props.expandOnContentDrag
-      ? 'none'
-      : 'pan-y',
+  '--vsbs-content-touch-action':
+    props.expandOnContentDrag && (!hasSnapPoints.value || !isExpanded.value) ? 'none' : 'pan-y',
   ...(hasSnapPoints.value
     ? {
         '--vsbs-snap-height': `${snapHeight.value}px`,

@@ -54,8 +54,7 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "pointeract": "^1.2.0",
-    "remeda": "^2.45.0"
+    "pointeract": "^1.2.0"
   },
   "devDependencies": {
     "@microsoft/api-extractor": "^7.58.12",
