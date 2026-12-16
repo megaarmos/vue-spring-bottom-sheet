@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { BottomSheetEmits, BottomSheetInstance, BottomSheetProps } from './types'
 import { computed, ref } from 'vue'
+import { sheetDefaults } from './SheetParts'
 import VueSpringBottomSheet from './VueSpringBottomSheet.vue'
 
 defineOptions({
@@ -9,16 +10,7 @@ defineOptions({
 
 const model = defineModel({ type: Boolean, default: false })
 
-const props = withDefaults(defineProps<BottomSheetProps>(), {
-  dismissible: true,
-  closeOnBackdrop: true,
-  closeOnEscape: true,
-  canSwipeClose: true,
-  expandOnContentDrag: false,
-  handle: true,
-  threshold: 80,
-  teleportTo: 'body',
-})
+const props = withDefaults(defineProps<BottomSheetProps>(), sheetDefaults)
 
 const emit = defineEmits<BottomSheetEmits>()
 const sheet = ref<BottomSheetInstance | null>(null)

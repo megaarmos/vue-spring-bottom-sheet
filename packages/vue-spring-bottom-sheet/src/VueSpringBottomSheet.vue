@@ -1,8 +1,32 @@
+<script lang="ts">
+const openSheets = new Map<HTMLElement, () => void>()
+
+function onKeyDown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat) return
+
+  // Teleports can keep their DOM order even when sheets reopen in a different order.
+  let top: HTMLElement | undefined
+  let topZ = -Infinity
+  for (const element of openSheets.keys()) {
+    const z = Number(getComputedStyle(element).zIndex) || 0
+    if (
+      !top ||
+      z > topZ ||
+      (z === topZ && top.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
+    ) {
+      top = element
+      topZ = z
+    }
+  }
+  if (top) openSheets.get(top)?.()
+}
+</script>
+
 <script setup lang="ts">
 import { BaseModule, Drag, Pointeract, Swipe } from 'pointeract'
 import { computed, nextTick, provide, ref, watch } from 'vue'
 import type { CSSProperties, VNode } from 'vue'
-import { sheetContextKey } from './SheetParts'
+import { sheetContextKey, sheetDefaults } from './SheetParts'
 import type { BottomSheetEmits, BottomSheetProps } from './types'
 import { rubberbandIfOutOfBounds } from './utils/rubberbandIfOutOfBounds'
 import { nearestSnapPoint, resolveSnapPoints } from './utils/snapPoints'
@@ -10,14 +34,7 @@ import { nearestSnapPoint, resolveSnapPoints } from './utils/snapPoints'
 const model = defineModel({ type: Boolean, default: false })
 
 const props = withDefaults(defineProps<BottomSheetProps & { compound?: boolean }>(), {
-  dismissible: true,
-  closeOnBackdrop: true,
-  closeOnEscape: true,
-  canSwipeClose: true,
-  expandOnContentDrag: false,
-  handle: true,
-  threshold: 80,
-  teleportTo: 'body',
+  ...sheetDefaults,
   compound: false,
 })
 
@@ -50,10 +67,16 @@ const snapProgress = computed(() => {
 const currentSnap = computed(() => snapIndex.value)
 const dragOffset = ref(0)
 const dragStartHeight = ref(0)
+const reboundHeight = ref(0)
 const isDragging = ref(false)
 const canDragClose = computed(() => props.dismissible && props.canSwipeClose)
+let gesture: { x: number; y: number; content: Element | null } | null = null
+
+const getDragY = (points: readonly number[]) =>
+  points.length ? Math.max(...points) - snapHeight.value : Math.max(dragOffset.value, 0)
 
 const resetDrag = () => {
+  gesture = null
   dragOffset.value = 0
   dragStartHeight.value = 0
   isDragging.value = false
@@ -82,7 +105,7 @@ const snapTo = (index: number) => {
     return
   }
   snapHeight.value = height
-  isDragging.value = false
+  resetDrag()
   if (height < maxSnapHeight.value) {
     sheetElement.value?.querySelectorAll('.vue-spring-bottom-sheet__content').forEach((content) => {
       content.scrollTop = 0
@@ -92,7 +115,17 @@ const snapTo = (index: number) => {
 
 watch(
   [model, resolvedSnapPoints],
-  ([open, points]) => {
+  ([open, points], [, previous]) => {
+    // Parents may recreate inline snap arrays on every drag event.
+    if (
+      open &&
+      snapIndex.value !== -1 &&
+      points.length === previous.length &&
+      points.every((height, index) => height === previous[index])
+    )
+      return
+    if (open && isDragging.value) emit('dragEnd', { y: getDragY(previous) })
+    resetDrag()
     if (!open || !hasSnapPoints.value) {
       snapIndex.value = -1
       return
@@ -115,14 +148,11 @@ const onBackdropClick = () => {
   }
 }
 
-const onKeyDown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape' && props.closeOnEscape) {
-    close()
-  }
+const onEscape = () => {
+  if (props.closeOnEscape) close()
 }
 
 watch(rootElement, (element, _, onCleanup) => {
-  resetDrag()
   if (!element) return
 
   const measure = () => {
@@ -131,34 +161,44 @@ watch(rootElement, (element, _, onCleanup) => {
   measure()
   const observer = new ResizeObserver(measure)
   observer.observe(element)
+  openSheets.set(element, onEscape)
   window.addEventListener('keydown', onKeyDown)
   nextTick(() => {
     if (model.value) emit('open')
   })
   onCleanup(() => {
     observer.disconnect()
-    window.removeEventListener('keydown', onKeyDown)
+    availableHeight.value = 0
+    openSheets.delete(element)
+    if (!openSheets.size) window.removeEventListener('keydown', onKeyDown)
   })
 })
 
-watch([sheetElement, hasSnapPoints], ([element, snapping], _, onCleanup) => {
+watch(sheetElement, (element, _, onCleanup) => {
   if (!element) return
 
-  type Gesture = {
-    x: number
-    y: number
-    content: Element | null
-  }
-  let gesture: Gesture | null = null
   let swipeVelocity = 0
   let blockClick = false
 
+  // Transition back to the measured height, then let the consumer's CSS size the sheet again.
+  const rebound = async (height: number) => {
+    reboundHeight.value = height
+    await nextTick()
+    const transition = element
+      .getAnimations()
+      .find(
+        (animation) =>
+          'transitionProperty' in animation && animation.transitionProperty === 'min-height',
+      )
+    if (transition) await Promise.allSettled([transition.finished])
+    if (sheetElement.value === element) reboundHeight.value = 0
+  }
+
   const endGesture = (cancelled = false) => {
+    const restingHeight = dragOffset.value < 0 ? dragStartHeight.value : 0
     if (gesture && isDragging.value && model.value) {
-      const dragY = snapping
-        ? maxSnapHeight.value - snapHeight.value
-        : Math.max(dragOffset.value, 0)
-      if (snapping) {
+      const y = getDragY(resolvedSnapPoints.value)
+      if (hasSnapPoints.value) {
         const index = cancelled
           ? snapIndex.value
           : nearestSnapPoint(
@@ -175,11 +215,10 @@ watch([sheetElement, hasSnapPoints], ([element, snapping], _, onCleanup) => {
       ) {
         close()
       }
-      blockClick = true
-      emit('dragEnd', { y: dragY })
+      emit('dragEnd', { y })
     }
     resetDrag()
-    gesture = null
+    if (restingHeight && model.value) void rebound(restingHeight)
     swipeVelocity = 0
   }
 
@@ -191,17 +230,15 @@ watch([sheetElement, hasSnapPoints], ([element, snapping], _, onCleanup) => {
       }
       blockClick = false
       swipeVelocity = 0
-      gesture = null
       resetDrag()
       const target = event.target
-      if (
-        !(target instanceof Element) ||
-        target.closest('input, textarea, select, [contenteditable="true"]')
-      )
-        return
+      if (hasSnapPoints.value && !availableHeight.value) return
+      if (!(target instanceof Element) || target.closest('input, textarea, select')) return
+      const editable = target.closest('[contenteditable]')
+      if (editable instanceof HTMLElement && editable.isContentEditable) return
       const content = target.closest('.vue-spring-bottom-sheet__content')
       if (content && !props.expandOnContentDrag) return
-      dragStartHeight.value = this.element.getBoundingClientRect().height
+      dragStartHeight.value = reboundHeight.value || this.element.getBoundingClientRect().height
       gesture = { x: 0, y: 0, content }
     }
 
@@ -220,7 +257,7 @@ watch([sheetElement, hasSnapPoints], ([element, snapping], _, onCleanup) => {
         if (Math.max(Math.abs(gesture.x), Math.abs(gesture.y)) < 5) return
         if (
           Math.abs(gesture.x) > Math.abs(gesture.y) ||
-          (snapping &&
+          (hasSnapPoints.value &&
             gesture.content &&
             dragStartHeight.value >= maxSnapHeight.value - 1 &&
             (gesture.content.scrollTop > 0 || gesture.y < 0))
@@ -229,9 +266,11 @@ watch([sheetElement, hasSnapPoints], ([element, snapping], _, onCleanup) => {
           return
         }
         isDragging.value = true
+        reboundHeight.value = 0
+        blockClick = true
       }
 
-      if (!snapping) {
+      if (!hasSnapPoints.value) {
         dragOffset.value = Math.min(gesture.y, dragStartHeight.value)
         emit('drag', { y: Math.max(dragOffset.value, 0), deltaY: event.deltaY })
         return
@@ -285,7 +324,7 @@ watch([sheetElement, hasSnapPoints], ([element, snapping], _, onCleanup) => {
   onCleanup(() => {
     pointeract.dispose()
     controller.abort()
-    gesture = null
+    reboundHeight.value = 0
     resetDrag()
   })
 })
@@ -306,10 +345,13 @@ const containerStyle = computed(() => {
     return { height: `${snapHeight.value}px`, maxHeight: '100%' }
   }
   if (dragOffset.value < 0) {
-    return {
-      paddingBottom: `${rubberbandIfOutOfBounds(-dragOffset.value, -dragStartHeight.value, 0, 0.25)}px`,
-    }
+    const height = dragStartHeight.value
+    const stretch = rubberbandIfOutOfBounds(-dragOffset.value, -height, 0, 0.25)
+    const headroom = Math.max(0, availableHeight.value - height)
+    // Grow upward from the bottom edge without taking space from fixed-height content.
+    return { minHeight: `${height + Math.min(stretch, headroom)}px` }
   }
+  if (reboundHeight.value) return { minHeight: `${reboundHeight.value}px` }
   if (dragOffset.value === 0) return {}
   const dragY = canDragClose.value
     ? dragOffset.value

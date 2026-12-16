@@ -1,4 +1,5 @@
 {
+  "ignorePatterns": [".agents/skills/**"],
   "printWidth": 100,
   "semi": false,
   "singleQuote": true,

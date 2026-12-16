@@ -10,6 +10,11 @@ The gallery, example layouts, and sample album/contact/place data are adapted fr
   `example/src/components/apple-maps/map-bg.jpeg` in that repository. This is a static demo image, not live map data.
 - `InterVariable.woff2`: https://github.com/rsms/inter, under `INTER-LICENSE.txt` (OFL).
 
-The Vue examples demonstrate supported component behavior, including gesture snap points
-and native scrolling at full height. Shadow DOM isolation is not implemented. Music controls update demo state;
-no audio is streamed. Forms and recipient selections remain in the current page.
+The gallery covers all 16 [interactive examples](https://temzasse.github.io/react-modal-sheet/examples/).
+The Shadow DOM example loads the package stylesheet inside its own shadow root. The stacked
+example manages focus and dismissal across four sheets. Music controls simulate playback,
+and forms and recipient selections stay on the current page.
+
+Run `bun run dev` and open `/tests/examples.html` on the demo server to check the gallery,
+snap controls, shadow root, and stacked sheets. Nuxt DevTools is opt-in with
+`NUXT_DEVTOOLS=true bun run dev` because its launcher can obscure low snap points.

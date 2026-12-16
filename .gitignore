@@ -16,3 +16,6 @@ dist
 .idea
 .vscode/*
 !.vscode/extensions.json
+
+# AI linters
+.implacable

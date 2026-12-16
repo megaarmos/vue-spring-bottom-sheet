@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Demo browser checks</title>
+    <style>
+      iframe {
+        width: 430px;
+        height: 820px;
+      }
+      #results {
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Demo browser checks</h1>
+    <pre id="results" data-status="running">Running...</pre>
+    <iframe id="demo" title="Demo under test"></iframe>
+    <script>
+      const out = document.querySelector('#results')
+      const frame = document.querySelector('#demo')
+      const doc = () => frame.contentDocument
+      const win = () => frame.contentWindow
+      const dialogs = () => [...doc().querySelectorAll('[role="dialog"]')]
+      const name = (el) => (el.getAttribute('aria-label') || el.innerText || el.textContent).trim()
+      const buttons = (root = doc()) => [...root.querySelectorAll('button')]
+      const button = (text, root = doc()) => buttons(root).find((el) => name(el) === text)
+      const passed = []
+
+      const check = (ok, message) => {
+        if (!ok) throw new Error(message)
+      }
+
+      async function waitFor(predicate, description) {
+        const start = performance.now()
+        while (performance.now() - start < 12000) {
+          const result = predicate()
+          if (result) return result
+          await new Promise(requestAnimationFrame)
+        }
+        throw new Error(`Timed out: ${description}`)
+      }
+
+      const settle = () =>
+        new Promise((resolve) =>
+          win().requestAnimationFrame(() => win().requestAnimationFrame(resolve)),
+        )
+      function pass(message) {
+        passed.push(`PASS ${message}`)
+        out.textContent = passed.join('\n')
+      }
+
+      async function navigate(example = '') {
+        const loaded = new Promise((resolve) =>
+          frame.addEventListener('load', resolve, { once: true }),
+        )
+        frame.src = new URL(
+          example ? `/?example=${encodeURIComponent(example)}` : '/',
+          location.origin,
+        ).href
+        await loaded
+        await waitFor(() => doc().querySelector('#__nuxt')?.__vue_app__, 'Vue hydration')
+        await settle()
+      }
+
+      function openSheet() {
+        const opener = button('Open sheet')
+        check(opener, 'Open sheet trigger exists')
+        opener.focus()
+        opener.click()
+        return opener
+      }
+
+      const escape = () =>
+        doc().dispatchEvent(
+          new (win().KeyboardEvent)('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        )
+
+      async function gallery() {
+        await navigate()
+        const expected = [
+          'Snap points',
+          'Content height',
+          'Custom styles',
+          'Scrollable content',
+          'Custom scroller',
+          'Keyboard avoidance',
+          'Scrolling with snap points',
+          'Disable drag',
+          'Apple Music',
+          'Apple Maps',
+          'Slack message',
+          'Accessible sheet',
+          'Reduced motion',
+          'Full screen',
+          'Shadow DOM',
+          'Stacked sheets',
+        ]
+        const actual = [
+          ...doc().querySelectorAll('[aria-label="Bottom sheet examples"] .example-tile span'),
+        ].map((el) => el.textContent.trim())
+        check(
+          JSON.stringify(actual) === JSON.stringify(expected),
+          `Gallery order differs: ${JSON.stringify(actual)}`,
+        )
+        pass('gallery has all 16 labels in reference order')
+      }
+
+      async function snapScroll() {
+        await navigate('scrollable-snap-points')
+        const opener = openSheet()
+        const sheet = await waitFor(() => dialogs()[0], 'snap sheet open')
+        const status = sheet.querySelector('.snap-status strong[aria-live="polite"]')
+        const content = sheet.querySelector('.vue-spring-bottom-sheet__content')
+        const controls = [...sheet.querySelectorAll('.vue-spring-bottom-sheet__footer button')]
+        const labels = ['Snap to 0 (close)', 'Snap to 1', 'Snap to 2', 'Snap to 3', 'Snap to 4']
+        check(
+          status && content && controls.length === 5,
+          'snap status, content, and five controls render',
+        )
+        check(
+          JSON.stringify(controls.map(name)) === JSON.stringify(labels),
+          'snap buttons are labeled 0 through 4',
+        )
+        await waitFor(
+          () => status.textContent.trim() === 'Current snap point: 1',
+          'initial snap status 1',
+        )
+
+        for (const index of [1, 2, 3]) {
+          controls[index].click()
+          await waitFor(
+            () => status.textContent.trim() === `Current snap point: ${index}`,
+            `snap ${index}`,
+          )
+          check(
+            getComputedStyle(content).overflowY === 'hidden',
+            `snap ${index} disables scrolling`,
+          )
+        }
+        controls[4].click()
+        await waitFor(() => status.textContent.trim() === 'Current snap point: 4', 'top snap')
+        check(getComputedStyle(content).overflowY === 'auto', 'only snap 4 enables scrolling')
+        check(content.scrollHeight > content.clientHeight, 'top snap content overflows')
+        content.scrollTop = 80
+        await waitFor(() => content.scrollTop > 0, 'content scroll at snap 4')
+        controls[3].click()
+        await waitFor(
+          () => status.textContent.trim() === 'Current snap point: 3',
+          'collapse after scroll',
+        )
+        check(
+          content.scrollTop === 0 && getComputedStyle(content).overflowY === 'hidden',
+          'collapse resets scroll and disables it',
+        )
+
+        controls[0].click()
+        await waitFor(() => dialogs().length === 0, 'snap 0 closes the sheet')
+        await waitFor(() => doc().activeElement === opener, 'focus restoration after snap 0')
+        opener.click()
+        const reopened = await waitFor(() => dialogs()[0], 'snap sheet reopen')
+        const resetStatus = reopened.querySelector('.snap-status strong[aria-live="polite"]')
+        const resetContent = reopened.querySelector('.vue-spring-bottom-sheet__content')
+        await waitFor(
+          () => resetStatus.textContent.trim() === 'Current snap point: 1',
+          'initial snap after reopen',
+        )
+        check(
+          resetContent.scrollTop === 0 && getComputedStyle(resetContent).overflowY === 'hidden',
+          'reopen resets snap and scroll',
+        )
+        pass('snap buttons 0-4, top-only scrolling, scroll reset, and reopen behavior work')
+      }
+
+      async function closure() {
+        await navigate('a11y')
+        const opener = openSheet()
+        await waitFor(() => dialogs().length === 1, 'accessible sheet open')
+        escape()
+        await waitFor(() => dialogs().length === 0, 'Escape close')
+        await waitFor(() => doc().activeElement === opener, 'Escape focus restoration')
+        opener.click()
+        const sheet = await waitFor(() => dialogs()[0], 'accessible sheet reopen')
+        const close = sheet.querySelector('button[aria-label="Close"]')
+        check(close, 'reopened sheet has a close button')
+        close.click()
+        await waitFor(() => dialogs().length === 0, 'button close')
+        await waitFor(() => doc().activeElement === opener, 'focus restoration after reopen')
+        pass('sheet closes, reopens, closes again, and restores focus')
+      }
+
+      async function stacked() {
+        await navigate('stacked-sheets')
+        const openers = [openSheet()]
+        await waitFor(() => dialogs().length === 1, 'stack 1')
+        for (let level = 2; level <= 4; level++) {
+          const next = button(`Open sheet ${level}`, dialogs().at(-1))
+          check(next, `Open sheet ${level} trigger exists`)
+          next.focus()
+          openers.push(next)
+          next.click()
+          await waitFor(() => dialogs().length === level, `stack ${level}`)
+        }
+        const firstContainer = dialogs()[0].querySelector('.vue-spring-bottom-sheet__container')
+        await waitFor(
+          () => firstContainer.getBoundingClientRect().width < firstContainer.offsetWidth,
+          'the first sheet to scale down underneath the stack',
+        )
+        check(
+          dialogs()
+            .slice(0, -1)
+            .every((dialog) => dialog.inert),
+          'lower sheets are inert',
+        )
+        check(dialogs().at(-1).getAttribute('aria-modal') === 'true', 'top sheet is modal')
+        pass('four sheets open with the back sheet transformed and top sheet modal')
+        for (let remaining = 3; remaining >= 0; remaining--) {
+          escape()
+          await waitFor(() => dialogs().length === remaining, `Escape leaves ${remaining} sheets`)
+          await waitFor(
+            () => doc().activeElement === openers[remaining],
+            `focus restoration at level ${remaining}`,
+          )
+        }
+        pass('Escape dismisses one stacked sheet at a time and restores focus')
+      }
+
+      async function shadow() {
+        await navigate('shadow-dom')
+        const root = await waitFor(
+          () => doc().querySelector('.shadow-sheet-host')?.shadowRoot,
+          'ShadowRoot mount',
+        )
+        const opener = openSheet()
+        const sheet = await waitFor(
+          () => root.querySelector('[role="dialog"]'),
+          'shadow sheet open',
+        )
+        const styles = [...root.querySelectorAll('style')].map((el) => el.textContent).join('\n')
+        check(root instanceof win().ShadowRoot, 'host owns a real ShadowRoot')
+        check(
+          styles.includes('.vue-spring-bottom-sheet') && styles.includes('.shadow-sheet-close'),
+          'library and demo styles live in ShadowRoot',
+        )
+        check(
+          !doc().querySelector('.vue-spring-bottom-sheet'),
+          'sheet is isolated from document styles',
+        )
+        const container = root.querySelector('.shadow-sheet-container')
+        check(
+          container.getBoundingClientRect().height > 0 &&
+            getComputedStyle(container).backgroundColor === 'rgb(255, 255, 255)',
+          'shadow styles size and theme the sheet',
+        )
+        const close = root.querySelector('button.shadow-sheet-close')
+        check(
+          sheet.textContent.includes('Shadow DOM') && name(close) === 'Close',
+          'shadow sheet has its title and Close button',
+        )
+        close.click()
+        await waitFor(() => !root.querySelector('[role="dialog"]'), 'shadow close')
+        await waitFor(() => doc().activeElement === opener, 'shadow focus restoration')
+        opener.click()
+        await waitFor(() => root.querySelector('[role="dialog"]'), 'shadow reopen')
+        pass('real ShadowRoot contains the styled sheet and supports close/reopen')
+      }
+
+      ;(async () => {
+        try {
+          await gallery()
+          await snapScroll()
+          await closure()
+          await stacked()
+          await shadow()
+          out.dataset.status = 'passed'
+          out.textContent += '\nAll checks passed.'
+        } catch (error) {
+          out.dataset.status = 'failed'
+          out.textContent = `${passed.join('\n')}\nFAILED ${error.message}`
+          console.error(error)
+        }
+      })()
+    </script>
+  </body>
+</html>

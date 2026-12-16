@@ -1,8 +1,8 @@
 export function resolveSnapPoints(points: readonly number[], availableHeight: number): number[] {
-  if (!points.length || points.some((point) => !Number.isFinite(point))) {
-    throw new RangeError('snapPoints must contain at least one finite number.')
-  }
-  return points.map((point) => {
+  const invalidPoints = 'snapPoints must contain at least one finite number.'
+  if (!points.length) throw new RangeError(invalidPoints)
+  return Array.from(points, (point) => {
+    if (!Number.isFinite(point)) throw new RangeError(invalidPoints)
     const height =
       point < 0 ? availableHeight + point : point <= 1 ? point * availableHeight : point
     return Math.max(0, Math.min(height, availableHeight))

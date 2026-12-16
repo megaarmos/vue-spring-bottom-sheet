@@ -36,5 +36,11 @@ test('invalid snap configuration reports an error', () => {
   expect(() => resolveSnapPoints([], 800)).toThrow(RangeError)
   expect(() => resolveSnapPoints([0, NaN, 1], 800)).toThrow(RangeError)
   expect(() => resolveSnapPoints([Infinity], 800)).toThrow(RangeError)
+
+  const sparsePoints = new Array<number>(3)
+  sparsePoints[0] = 0
+  sparsePoints[2] = 1
+  expect(() => resolveSnapPoints(sparsePoints, 800)).toThrow(RangeError)
+
   expect(() => nearestSnapPoint([0], 20, 0, false)).toThrow(RangeError)
 })

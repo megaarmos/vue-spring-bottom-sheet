@@ -8,6 +8,18 @@ import {
   type InjectionKey,
   type Ref,
 } from 'vue'
+import type { BottomSheetProps } from './types'
+
+export const sheetDefaults = {
+  dismissible: true,
+  closeOnBackdrop: true,
+  closeOnEscape: true,
+  canSwipeClose: true,
+  expandOnContentDrag: false,
+  handle: true,
+  threshold: 80,
+  teleportTo: 'body',
+} satisfies BottomSheetProps
 
 interface SheetContext {
   sheetElement: Ref<HTMLElement | null>

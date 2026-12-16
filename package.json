@@ -8,7 +8,7 @@
   "type": "module",
   "scripts": {
     "build": "turbo run build",
-    "check": "bun run format:check && bun run lint && bun run typecheck && bun run build",
+    "check": "bun run format:check && bun run lint && bun run test && bun run typecheck && bun run build",
     "dev": "bun --filter '@douxcode/vue-spring-bottom-sheet' build && turbo run dev",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",

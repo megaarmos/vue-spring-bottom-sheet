@@ -88,7 +88,11 @@
         let closes = 0
         let drags = 0
         let dragEnds = 0
-        const header = () => [h('button', 'Header'), h('input', { value: 'Editable' })]
+        const header = () => [
+          h('button', 'Header'),
+          h('input', { value: 'Editable' }),
+          h('div', { contenteditable: '' }, [h('span', 'Editable text'), h('svg', [h('path')])]),
+        ]
         const content = () => h('div', { style: { height: '600px' } }, 'Scrollable content')
         const app = createApp({
           render: () =>
@@ -173,10 +177,24 @@
           await drag(body(), 190)
           await drag(handle(), 20, 'pointerup', 200)
           await drag(document.querySelector('input'), 190)
+          await drag(document.querySelector('[contenteditable] span'), 190)
+          await drag(document.querySelector('[contenteditable] path'), 190)
           check(
             drags === beforeIgnored,
-            `${name}: content, horizontal gestures, and inputs are ignored`,
+            `${name}: content, horizontal gestures, and editable fields are ignored`,
           )
+          pointer(handle(), 'pointerdown', 200)
+          pointer(window, 'pointermove', 30)
+          props.snapPoints = [...props.snapPoints]
+          await settle()
+          check(container().style.height === '370px', `${name}: rerender preserves active drag`)
+          pointer(window, 'pointerup', 30)
+          await settle()
+          check(
+            sheet.value.currentSnap === 2 && dragEnds === 4,
+            `${name}: drag settles once after a rerender`,
+          )
+          sheet.value.snapTo(1)
           props.expandOnContentDrag = true
           await settle()
           await touchDrag(body(), -200)
@@ -213,19 +231,79 @@
           await settle()
           check(opens === 2 && sheet.value.currentSnap === 1, `${name}: reopening resets state`)
 
+          const endsBeforeResize = dragEnds
+          pointer(handle(), 'pointerdown', 100)
+          pointer(window, 'pointermove', 150)
+          props.style.height = '200px'
+          await settle()
+          await settle()
+          pointer(window, 'pointermove', 300)
+          pointer(window, 'pointerup', 300)
+          await settle()
+          check(
+            sheet.value.currentSnap === 1 && container().style.height === '100px',
+            `${name}: resize cancels stale movement and preserves the selected index`,
+          )
+          check(dragEnds === endsBeforeResize + 1, `${name}: resize ends the drag once`)
+          pointer(handle(), 'pointerdown', 100)
+          pointer(window, 'pointermove', 150)
+          props.style.height = '0px'
+          await settle()
+          await settle()
+          pointer(window, 'pointerup', 150)
+          await settle()
+          check(
+            props.modelValue && dragEnds === endsBeforeResize + 2,
+            `${name}: a zero-height layout cancels the drag without closing`,
+          )
           props.style.height = '200px'
           await settle()
           await settle()
           check(
-            container().style.height === '100px',
-            `${name}: resize preserves the selected index`,
+            sheet.value.currentSnap === 1 && container().style.height === '100px',
+            `${name}: restoring layout preserves the selected index`,
           )
+          pointer(handle(), 'pointerdown', 100)
+          pointer(window, 'pointermove', 150)
           props.snapPoints = undefined
           await settle()
+          pointer(window, 'pointerup', 150)
+          check(dragEnds === endsBeforeResize + 3, `${name}: changing modes ends the drag once`)
           check(
             sheet.value.currentSnap === -1 && !container().style.height,
             `${name}: content-height mode restores`,
           )
+          props.style.height = '400px'
+          container().style.height = '260px'
+          await settle()
+          await settle()
+          const beforePull = container().getBoundingClientRect()
+          const listHeight = body().clientHeight
+          body().scrollTop = 50
+          pointer(handle(), 'pointerdown', 200)
+          pointer(window, 'pointermove', 80)
+          await settle()
+          const pulled = container().getBoundingClientRect()
+          check(
+            pulled.top < beforePull.top &&
+              pulled.top > beforePull.top - 120 &&
+              pulled.bottom === beforePull.bottom,
+            `${name}: upward pull lifts a fixed-height sheet with resistance and anchors its bottom`,
+          )
+          check(
+            body().clientHeight >= listHeight && body().scrollTop === 50,
+            `${name}: upward pull preserves the scroll area and position`,
+          )
+          pointer(window, 'pointerup', 80)
+          await settle()
+          check(
+            container().getBoundingClientRect().top === beforePull.top &&
+              body().clientHeight === listHeight &&
+              !container().style.minHeight,
+            `${name}: releasing the pull restores the original layout`,
+          )
+          container().style.height = ''
+          await settle()
           await drag(handle(), 200, 'pointercancel')
           check(
             props.modelValue && !container().style.transform,
@@ -248,12 +326,23 @@
           check(!props.modelValue && closes === 3, `${name}: content-height touch drag closes`)
           props.modelValue = true
           await settle()
+          const handled = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+          handled.preventDefault()
+          window.dispatchEvent(handled)
+          await settle()
+          check(props.modelValue, `${name}: handled Escape leaves the sheet open`)
           window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
           await settle()
           check(!props.modelValue && closes === 4, `${name}: Escape closes after reopening`)
 
+          props.snapPoints = [0, -300, 1]
+          props.style.height = '400px'
           props.modelValue = true
           await settle()
+          check(
+            props.modelValue && container().style.height === '100px',
+            `${name}: reopening resolves offsets against the new root height`,
+          )
           pointer(handle(), 'pointerdown', 100)
           pointer(window, 'pointermove', 150)
           const beforeUnmount = [drags, dragEnds, closes].join()
@@ -270,9 +359,54 @@
         }
       }
 
+      async function checkStack() {
+        const open = reactive([false, true])
+        const locked = ref(true)
+        const raised = ref(false)
+        const app = createApp({
+          render: () =>
+            [VueSpringBottomSheet, Sheet].map((component, index) =>
+              h(component, {
+                modelValue: open[index],
+                'onUpdate:modelValue': (value) => (open[index] = value),
+                closeOnEscape: index === 0 || !locked.value,
+                style: index === 0 && raised.value ? { zIndex: 10000 } : undefined,
+              }),
+            ),
+        })
+        const escape = async (repeat = false) => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', repeat }))
+          await settle()
+        }
+        app.mount('#fixture')
+        try {
+          await settle()
+          open[0] = true
+          await settle()
+          await escape()
+          check(open[0] && open[1], 'Escape cannot dismiss a sheet behind a locked sheet')
+          locked.value = false
+          await settle()
+          await escape()
+          check(open[0] && !open[1], 'Escape follows DOM order when sheets have equal z-index')
+          await escape(true)
+          check(open[0], 'Holding Escape does not dismiss the next sheet')
+          raised.value = true
+          open[1] = true
+          await settle()
+          await escape()
+          check(!open[0] && open[1], 'Escape respects a higher z-index')
+          await escape()
+          check(!open[1], 'Escape reaches the remaining sheet after dismissal')
+        } finally {
+          app.unmount()
+        }
+      }
+
       try {
         await run(false)
         await run(true)
+        await checkStack()
         results.dataset.status = 'passed'
       } catch (error) {
         results.dataset.status = 'failed'

@@ -57,7 +57,7 @@
 .vue-spring-bottom-sheet__container:not(.is-dragging) {
   transition:
     transform 0.35s cubic-bezier(0.32, 0.72, 0, 1),
-    padding-bottom 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+    min-height 0.35s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .vue-spring-bottom-sheet__backdrop:not(.is-dragging) {
