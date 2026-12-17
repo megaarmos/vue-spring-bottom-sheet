@@ -1,6 +1,19 @@
 <script setup lang="ts">
 defineProps<{ name: string }>()
 const paths: Record<string, string> = {
+  arrow: 'M4 12h16m-7-7 7 7-7 7',
+  external: 'M5 19 19 5M6 5h13v13',
+  moon: 'M21 13A9.2 9.2 0 1 1 11 3a7.4 7.4 0 0 0 10 10Z',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+  star: 'm12 2 3.1 6.3L22 9.4l-5 4.8 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.4l6.9-1.1Z',
+  snap: 'M3 4h3m4 0h4m4 0h3M3 20h18M3 16v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4m-11-2h4',
+  resize: 'M6 3h12M6 21h12M12 7v10m-3-7 3-3 3 3m-6 4 3 3 3-3',
+  palette:
+    'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.5 2 2 0 0 1 1-3.5h3a3 3 0 0 0 3-3c0-4-4-8-9-8Zm-5 9h.3M9 8h.3M14 7h.3M17 10h.3',
+  check: 'm4 12 5 5L20 6',
+  plus: 'M5 12h14M12 5v14',
+  minus: 'M5 12h14',
+  calendar: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18',
   height: 'M5 3v18M19 3v18M8 6l4-3 4 3M12 3v18m-4-3 4 3 4-3',
   brush: 'm14 3 7 7-9 9-7-7 9-9ZM5 12l-3 5v5h5l5-3M10 7l7 7',
   scroll:

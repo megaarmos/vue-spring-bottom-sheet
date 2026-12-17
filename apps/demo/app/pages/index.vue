@@ -5,115 +5,28 @@ import {
   type BottomSheetInstance,
 } from '@douxcode/vue-spring-bottom-sheet'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { LazyTravelDemo, LazyCinemaDemo, LazyFoodDemo } from '#components'
 import { containFocus } from '~/utils/containFocus'
-
-const examples = [
-  {
-    id: 'snap-points',
-    title: 'Snap points',
-    description: 'Drag the sheet or use the buttons to choose a height.',
-    icon: 'height',
-  },
-  {
-    id: 'content-height',
-    title: 'Content height',
-    description: 'Add or remove boxes and snap between 200 pixels and the height of the content.',
-    icon: 'height',
-  },
-  {
-    id: 'custom-styles',
-    title: 'Custom styles',
-    description: 'Try a floating sheet with a photo header and a confirmation form.',
-    icon: 'brush',
-  },
-  {
-    id: 'scrollable',
-    title: 'Scrollable content',
-    description: 'Scroll the list or drag the header to change the sheet height.',
-    icon: 'scroll',
-  },
-  {
-    id: 'custom-scroller',
-    title: 'Custom scroller',
-    description: 'Scroll the list between a fixed input and a close button.',
-    icon: 'scroll',
-  },
-  {
-    id: 'avoid-keyboard',
-    title: 'Keyboard avoidance',
-    description: 'Focus an input on your phone to expand the form above the keyboard.',
-    icon: 'keyboard',
-  },
-  {
-    id: 'scrollable-snap-points',
-    title: 'Scrolling with snap points',
-    description: 'Drag up to unlock scrolling. The snap controls stay at the bottom of the sheet.',
-    icon: 'list',
-  },
-  {
-    id: 'disable-drag',
-    title: 'Disable drag',
-    description: 'Swipe the list sideways to temporarily disable dragging from the content.',
-    icon: 'lock',
-  },
-  {
-    id: 'apple-music',
-    title: 'Apple Music',
-    description: 'An album browser and an expandable player.',
-    icon: 'music',
-  },
-  {
-    id: 'apple-maps',
-    title: 'Apple Maps',
-    description: 'Search a map with a floating suggestions sheet.',
-    icon: 'map',
-  },
-  {
-    id: 'slack-message',
-    title: 'Slack message',
-    description: 'Search for a channel or conversation.',
-    icon: 'message',
-  },
-  {
-    id: 'a11y',
-    title: 'Accessible sheet',
-    description: 'Focus stays inside the sheet and returns to the trigger on close.',
-    icon: 'person',
-  },
-  {
-    id: 'reduced-motion',
-    title: 'Reduced motion',
-    description: 'Sheet transitions are disabled for this example.',
-    icon: 'motion',
-  },
-  {
-    id: 'full-screen',
-    title: 'Full screen',
-    description: 'Open a sheet that fills the entire screen.',
-    icon: 'phone',
-  },
-  {
-    id: 'shadow-dom',
-    title: 'Shadow DOM',
-    description: 'Open a sheet with its own styles inside a shadow root.',
-    icon: 'shadow',
-  },
-  {
-    id: 'stacked-sheets',
-    title: 'Stacked sheets',
-    description: 'Open up to four sheets, then dismiss them one at a time.',
-    icon: 'layers',
-  },
-] as const
+import { examples, behaviors } from '~/utils/examples'
 
 const route = useRoute()
 const selected = computed(() => examples.find((example) => example.id === route.query.example))
 const id = computed(() => selected.value?.id)
-const dark = computed(() => ['apple-music', 'apple-maps', 'slack-message'].includes(id.value ?? ''))
-const isOpen = ref(false)
-const sheetTitle = ref<HTMLHeadingElement | null>(null)
+const dark = computed(() => ['apple-music', 'city-map', 'team-message'].includes(id.value ?? ''))
+const standalone = computed(() => {
+  switch (id.value) {
+    case 'cinema':
+      return LazyCinemaDemo
+    case 'travel-planner':
+      return LazyTravelDemo
+    case 'food-order':
+      return LazyFoodDemo
+    default:
+      return undefined
+  }
+})
+const { isOpen, sheetTitle, launcher, openSheet } = useDemoSheet(() => id.value !== 'city-map')
 const recipientInput = ref<HTMLInputElement | null>(null)
-const launcher = ref<HTMLElement | null>(null)
 const boxes = ref(1)
 const playing = ref(false)
 const favorite = ref(false)
@@ -141,7 +54,7 @@ const snapPoints = computed(() => {
       return [0, 100, 300, 500, 1]
     case 'scrollable-snap-points':
       return [0, 170, 0.5, -200, 1]
-    case 'apple-maps':
+    case 'city-map':
       return [0, 80, 0.5, 1]
     default:
       return undefined
@@ -170,10 +83,10 @@ const viewportHeight = ref<number>()
 const viewportTop = ref(0)
 const showFloating = ref(false)
 const followsKeyboard = computed(() =>
-  ['avoid-keyboard', 'custom-scroller', 'slack-message', 'apple-maps'].includes(id.value ?? ''),
+  ['avoid-keyboard', 'custom-scroller', 'team-message', 'city-map'].includes(id.value ?? ''),
 )
 const modalEffect = computed(() =>
-  ['snap-points', 'apple-music', 'slack-message', 'stacked-sheets'].includes(id.value ?? ''),
+  ['snap-points', 'apple-music', 'team-message', 'stacked-sheets'].includes(id.value ?? ''),
 )
 const dragProgress = ref<number>()
 const recessed = computed(
@@ -190,18 +103,18 @@ function followDrag({ y }: BottomSheetDragEvent) {
   dragProgress.value = Math.max(0, 1 - y / Math.max(1, distance))
 }
 const songs = [
-  'Gamification investor seed money',
-  'Gen-z iPad',
-  'Bandwidth influencer',
-  'Paradigm shift',
-  'Buzz entrepreneur',
-  'Android disruptive',
-  'Marketing rockstar',
-  'Focus',
-  'Gen-z return',
-  'Accelerator ownership',
-  'Termsheet iteration incubator',
-  'Pivot seed',
+  'Golden Hour',
+  'Motion Blur',
+  'Halcyon',
+  'Satellite',
+  'Out of Focus',
+  'Slow Dance',
+  'Sunroom',
+  'Coastline',
+  'Daybreak',
+  'Solstice',
+  'Soft Light',
+  'Afterglow',
 ]
 const people = [
   'john',
@@ -221,21 +134,21 @@ const recipients = computed(() =>
   people.filter((person) => person.includes(search.value.toLowerCase().trim())),
 )
 const places = [
-  { name: 'Helsinki Central Station', address: 'Kaivokatu 1, 00100 Helsinki' },
-  { name: 'Senate Square', address: 'Senaatintori, 00170 Helsinki' },
-  { name: 'Suomenlinna', address: '00190 Helsinki' },
-  { name: 'Market Square', address: 'Kauppatori, 00170 Helsinki' },
-  { name: 'Temppeliaukio Church', address: 'Lutherinkatu 3, 00100 Helsinki' },
-  { name: 'Kamppi Center', address: 'Urho Kekkosen katu 1, 00100 Helsinki' },
-  { name: 'Finnish National Opera', address: 'Helsinginkatu 58, 00260 Helsinki' },
-  { name: 'Ateneum Art Museum', address: 'Kaivokatu 2, 00100 Helsinki' },
-  { name: 'Esplanadi Park', address: 'Pohjoisesplanadi, 00170 Helsinki' },
-  { name: 'Hietaniemi Beach', address: 'Hietaranta, 00100 Helsinki' },
-  { name: 'Stockmann Helsinki Center', address: 'Aleksanterinkatu 52, 00100 Helsinki' },
-  { name: 'Kiasma Museum', address: 'Mannerheiminaukio 2, 00100 Helsinki' },
-  { name: 'Kaivopuisto Park', address: 'Kaivopuisto, 00140 Helsinki' },
-  { name: 'Helsinki Cathedral', address: 'Unioninkatu 29, 00170 Helsinki' },
-  { name: 'Old Market Hall', address: 'Etelaranta 1, 00130 Helsinki' },
+  { name: 'Marina Steps', address: '42 Quaylight Road, Aveline' },
+  { name: 'Old Granary Market', address: '17 Saffron Court, Aveline' },
+  { name: 'Fernway Park', address: '3 Fernway Lane, Aveline' },
+  { name: 'Station Square', address: '1 Bellflower Avenue, Aveline' },
+  { name: 'Lantern Quay', address: '26 Tideglass Street, Aveline' },
+  { name: 'Willowglass Theatre', address: '11 Cinder Street, Aveline' },
+  { name: 'Lowbridge Museum', address: '5 Foundry Walk, Aveline' },
+  { name: 'Glasshouse Gardens', address: '82 Verdant Way, Aveline' },
+  { name: 'Seaglass Pier', address: '6 Breakwater Lane, Aveline' },
+  { name: 'North Clockhouse', address: '30 Copperbell Street, Aveline' },
+  { name: 'Rosegate Gallery', address: '14 Sunfold Place, Aveline' },
+  { name: 'Briarhill Commons', address: '9 Juniper Crescent, Aveline' },
+  { name: 'Aveline Hall', address: '2 Bell Tower Rise, Aveline' },
+  { name: 'Cloverfield Baths', address: '55 Plover Street, Aveline' },
+  { name: 'Morrowbridge Lookout', address: '8 Riverglass Walk, Aveline' },
 ]
 const suggestions = computed(() =>
   places.filter((place) =>
@@ -252,10 +165,8 @@ const fields = [
   { name: 'website', label: 'Website', type: 'url', autocomplete: 'url' },
   { name: 'message', label: 'Message', type: 'text', autocomplete: 'off' },
 ]
-const paragraph =
-  'Lorem, ipsum dolor sit amet consectetur adipisicing elit. Recusandae sint cupiditate eum quibusdam consequuntur quae! Rem error alias placeat aliquid qui facere dicta veniam tenetur suscipit? Quibusdam eos est similique excepturi officiis sequi maxime sunt blanditiis nulla aperiam rem cum totam eligendi eius voluptatem, dolores repellendus! Iste accusantium vero, sint ipsam dicta saepe laudantium blanditiis et corporis aliquid deleniti quae vitae nostrum, repellat illo explicabo accusamus odit pariatur ex. Placeat dolorum in laboriosam repudiandae maiores aut incidunt eos sequi consectetur, autem nihil.'
-
 useHead({
+  link: [{ rel: 'icon', href: '/sheets.svg' }],
   title: computed(() =>
     selected.value
       ? `${selected.value.title} | Vue Spring Bottom Sheet`
@@ -263,10 +174,6 @@ useHead({
   ),
 })
 
-function openSheet(event: MouseEvent) {
-  if (event.currentTarget instanceof HTMLElement) launcher.value = event.currentTarget
-  isOpen.value = true
-}
 function finish(message: string) {
   notice.value = message
   isOpen.value = false
@@ -296,7 +203,7 @@ watch(playing, (active, _, onCleanup) => {
 })
 function opened() {
   scrollPosition.value = 'top'
-  if (id.value === 'slack-message') recipientInput.value?.focus({ preventScroll: true })
+  if (id.value === 'team-message') recipientInput.value?.focus({ preventScroll: true })
   else sheetTitle.value?.focus()
 }
 function snapMap(index: number) {
@@ -330,13 +237,15 @@ function updateViewport() {
     nextTick(() => input.scrollIntoView({ block: 'nearest' }))
   }
 }
+// Query-only navigation keeps the same Nuxt page and its scroll offset.
+watch(id, () => window.scrollTo(0, 0))
 function updatePageScroll() {
   showFloating.value = window.scrollY > 200
 }
 watch(
   selected,
   () => {
-    isOpen.value = id.value === 'apple-maps'
+    isOpen.value = id.value === 'city-map'
     playing.value = false
     notice.value = ''
     search.value = ''
@@ -366,21 +275,6 @@ watch(
   },
   { flush: 'post' },
 )
-watch(isOpen, async (open) => {
-  if (!open) {
-    await nextTick()
-    launcher.value?.focus()
-  }
-})
-// Lock only while a modal is open; the Maps sheet remains non-modal.
-watch([isOpen, id], ([open, example], _, onCleanup) => {
-  if (!import.meta.client || !open || example === 'apple-maps') return
-  const previous = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
-  onCleanup(() => {
-    document.body.style.overflow = previous
-  })
-})
 onMounted(() => {
   updateViewport()
   window.addEventListener('scroll', updatePageScroll, { passive: true })
@@ -396,7 +290,10 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <DemoGallery v-if="!selected" />
+  <component :is="standalone" v-else-if="standalone" />
   <main
+    v-else
     :class="[
       'playground',
       { 'is-dark': dark, 'modal-background': modalEffect, 'is-recessed': recessed },
@@ -406,36 +303,16 @@ onUnmounted(() => {
         ? undefined
         : { '--modal-progress': dragProgress, transition: 'none' }
     "
-    :inert="isOpen && id !== 'apple-maps'"
+    :inert="isOpen && id !== 'city-map'"
   >
-    <template v-if="!selected">
-      <h1 class="sr-only">Vue Spring Bottom Sheet Playground</h1>
-      <ul class="example-grid" aria-label="Bottom sheet examples">
-        <li v-for="example in examples" :key="example.id">
-          <NuxtLink class="example-tile" :to="{ query: { example: example.id } }">
-            <DemoIcon :name="example.icon" /><span>{{ example.title }}</span>
-          </NuxtLink>
-        </li>
-      </ul>
-      <footer class="gallery-footer">
-        Vue examples adapted from
-        <a href="https://temzasse.github.io/react-modal-sheet/examples/">React Modal Sheet</a>.
-      </footer>
-    </template>
-
-    <div v-else-if="id === 'apple-music'" class="album-page">
+    <div v-if="id === 'apple-music'" class="album-page">
       <NuxtLink class="back-link" to="/"><DemoIcon name="back" />Back</NuxtLink>
       <header class="album-header">
-        <img
-          src="/examples/album.jpg"
-          alt="Canyon landscape album artwork"
-          width="160"
-          height="160"
-        />
+        <img src="/examples/afterglow.svg" alt="Afterglow album artwork" width="160" height="160" />
         <div>
-          <h1>Gamification Burn Rate</h1>
-          <p class="accent">Niche Market</p>
-          <p class="muted">Indie Techno &middot; 2020</p>
+          <h1>Afterglow</h1>
+          <p class="accent">Nova Lane</p>
+          <p class="muted">Electronic &middot; 2026</p>
           <span class="album-more" aria-hidden="true">&bull;&bull;&bull;</span>
         </div>
       </header>
@@ -459,7 +336,7 @@ onUnmounted(() => {
       <p class="playback-note" role="status">Interactive player demo &middot; no audio playback</p>
       <div class="mini-player">
         <button class="mini-track" aria-label="Open music player" @click="openSheet">
-          <img src="/examples/album.jpg" alt="" width="40" height="40" />
+          <img src="/examples/afterglow.svg" alt="" width="40" height="40" />
           <span>{{ songs[songIndex] }}</span>
         </button>
         <button
@@ -475,7 +352,7 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div v-else-if="id === 'slack-message'" class="workspace">
+    <div v-else-if="id === 'team-message'" class="workspace">
       <header class="workspace-header">
         <span class="workspace-logo" aria-hidden="true"><DemoIcon name="message" /></span>
         <h1>Orbit Workshop</h1>
@@ -511,14 +388,14 @@ onUnmounted(() => {
       </button>
     </div>
 
-    <div v-else-if="id === 'apple-maps'" class="map-page">
+    <div v-else-if="id === 'city-map'" class="map-page">
       <NuxtLink v-if="!isOpen" class="back-link map-back" to="/"
         ><DemoIcon name="back" />Back</NuxtLink
       >
       <button v-if="!isOpen" class="map-open" @click="openSheet">
         <DemoIcon name="search" />Search places
       </button>
-      <p class="map-caption">Illustrative map &middot; Helsinki suggestions</p>
+      <p class="map-caption">Illustrative map &middot; Aveline suggestions</p>
     </div>
 
     <section v-else class="example-page">
@@ -527,10 +404,18 @@ onUnmounted(() => {
       <p class="example-description">{{ selected.description }}</p>
       <button class="button" @click="openSheet">Open sheet</button>
       <p class="page-notice" role="status">{{ notice }}</p>
-      <article class="placeholder-article">
-        <strong>Example content to make the page scrollable...</strong>
-        <p v-for="item in 5" :key="item">{{ paragraph }}</p>
-      </article>
+      <nav class="more-examples" aria-label="More examples">
+        <h2>More examples</h2>
+        <NuxtLink
+          v-for="item in behaviors.filter((item) => item.id !== id)"
+          :key="item.id"
+          :to="{ query: { example: item.id } }"
+        >
+          <DemoIcon :name="item.icon" />
+          {{ item.title }}
+          <DemoIcon name="arrow" />
+        </NuxtLink>
+      </nav>
       <button v-if="showFloating" class="button floating-open" @click="openSheet">
         Open sheet
       </button>
@@ -543,7 +428,7 @@ onUnmounted(() => {
     </section>
   </main>
 
-  <ClientOnly v-if="selected">
+  <ClientOnly v-if="selected && !standalone">
     <ShadowSheet v-if="id === 'shadow-dom'" v-model="isOpen" />
     <StackedSheets v-else-if="id === 'stacked-sheets'" v-model="isOpen" />
     <Sheet
@@ -553,11 +438,11 @@ onUnmounted(() => {
       v-model="isOpen"
       :class="[
         'demo-overlay',
-        { 'no-motion': id === 'reduced-motion', 'map-overlay': id === 'apple-maps' },
+        { 'no-motion': id === 'reduced-motion', 'map-overlay': id === 'city-map' },
       ]"
-      :aria-modal="id !== 'apple-maps'"
+      :aria-modal="id !== 'city-map'"
       aria-labelledby="sheet-title"
-      :dismissible="id !== 'apple-maps'"
+      :dismissible="id !== 'city-map'"
       :snap-points="snapPoints"
       :initial-snap="id === 'scrollable' ? 4 : 1"
       :expand-on-content-drag="dragContent"
@@ -572,7 +457,7 @@ onUnmounted(() => {
       @drag-end="dragProgress = undefined"
     >
       <NuxtLink
-        v-if="id === 'apple-maps'"
+        v-if="id === 'city-map'"
         class="back-link map-back"
         to="/"
         :tabindex="currentSnap === 3 ? -1 : 0"
@@ -581,10 +466,10 @@ onUnmounted(() => {
       >
       <Sheet.Container
         :class="['example-sheet', `sheet-${id}`]"
-        @keydown="id !== 'apple-maps' && containFocus($event)"
+        @keydown="id !== 'city-map' && containFocus($event)"
       >
         <Sheet.Header :class="{ 'photo-header': id === 'custom-styles' }">
-          <template v-if="id === 'apple-maps'" #handle>
+          <template v-if="id === 'city-map'" #handle>
             <button
               class="map-drag-handle"
               aria-label="Resize map sheet"
@@ -603,7 +488,7 @@ onUnmounted(() => {
             :class="[
               'sheet-heading',
               {
-                'compact-heading': !['slack-message', 'apple-maps', 'custom-styles'].includes(
+                'compact-heading': !['team-message', 'city-map', 'custom-styles'].includes(
                   id ?? '',
                 ),
               },
@@ -613,20 +498,20 @@ onUnmounted(() => {
               id="sheet-title"
               ref="sheetTitle"
               tabindex="-1"
-              :class="{ 'sr-only': !['slack-message', 'apple-maps'].includes(id ?? '') }"
+              :class="{ 'sr-only': !['team-message', 'city-map'].includes(id ?? '') }"
             >
-              {{ id === 'slack-message' ? 'New message' : selected.title }}
+              {{ id === 'team-message' ? 'New message' : selected.title }}
             </h2>
             <button
-              v-if="id === 'slack-message' || id === 'a11y' || id === 'full-screen'"
+              v-if="id === 'team-message' || id === 'a11y' || id === 'full-screen'"
               class="icon-button sheet-close"
-              :aria-label="id === 'slack-message' ? 'Close new message' : 'Close'"
+              :aria-label="id === 'team-message' ? 'Close new message' : 'Close'"
               @click="isOpen = false"
             >
               <DemoIcon name="close" />
             </button>
           </div>
-          <div v-if="id === 'apple-maps'" class="map-search">
+          <div v-if="id === 'city-map'" class="map-search">
             <DemoIcon name="search" /><input
               v-model="placeSearch"
               aria-label="Search places"
@@ -640,9 +525,9 @@ onUnmounted(() => {
           </div>
         </Sheet.Header>
         <Sheet.Content
-          :id="id === 'apple-maps' ? 'map-results' : undefined"
+          :id="id === 'city-map' ? 'map-results' : undefined"
           :style="nativeScroll ? { overflowY: 'auto' } : undefined"
-          :inert="id === 'apple-maps' && currentSnap === 1"
+          :inert="id === 'city-map' && currentSnap === 1"
           :tabindex="
             [
               'scrollable',
@@ -767,15 +652,15 @@ onUnmounted(() => {
           <div v-else-if="id === 'apple-music'" class="player">
             <img
               class="player-artwork"
-              src="/examples/album.jpg"
-              alt="Canyon landscape album artwork"
+              src="/examples/afterglow.svg"
+              alt="Afterglow album artwork"
               width="300"
               height="300"
             />
             <div class="player-song">
               <div>
                 <h2>{{ songs[songIndex] }}</h2>
-                <p class="accent">Niche Market</p>
+                <p class="accent">Nova Lane</p>
               </div>
               <button
                 class="icon-button favorite"
@@ -825,7 +710,7 @@ onUnmounted(() => {
               {{ playing ? 'Playing' : 'Paused' }} &middot; interactive demo, no audio
             </p>
           </div>
-          <div v-else-if="id === 'slack-message'" class="new-message">
+          <div v-else-if="id === 'team-message'" class="new-message">
             <label class="recipient-search"
               ><span>To:</span
               ><input
@@ -858,7 +743,7 @@ onUnmounted(() => {
               No conversations found.
             </p>
           </div>
-          <div v-else-if="id === 'apple-maps'" class="map-results">
+          <div v-else-if="id === 'city-map'" class="map-results">
             <div class="map-results-heading">
               <h3>Suggestions</h3>
             </div>

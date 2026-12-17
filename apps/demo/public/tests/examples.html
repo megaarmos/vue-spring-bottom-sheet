@@ -88,9 +88,6 @@
           'Keyboard avoidance',
           'Scrolling with snap points',
           'Disable drag',
-          'Apple Music',
-          'Apple Maps',
-          'Slack message',
           'Accessible sheet',
           'Reduced motion',
           'Full screen',
@@ -98,13 +95,236 @@
           'Stacked sheets',
         ]
         const actual = [
-          ...doc().querySelectorAll('[aria-label="Bottom sheet examples"] .example-tile span'),
+          ...doc().querySelectorAll('[aria-label="Bottom sheet examples"] .example-tile strong'),
         ].map((el) => el.textContent.trim())
         check(
           JSON.stringify(actual) === JSON.stringify(expected),
           `Gallery order differs: ${JSON.stringify(actual)}`,
         )
-        pass('gallery has all 16 labels in reference order')
+        const apps = [...doc().querySelectorAll('.showcase > div:last-child')].map((caption) =>
+          caption.textContent.trim(),
+        )
+        check(
+          JSON.stringify(apps) ===
+            JSON.stringify([
+              'Travel planner',
+              'Music player',
+              'Food ordering',
+              'Movie tickets',
+              'City map',
+              'Team message',
+            ]),
+          'six app showcases appear in the gallery',
+        )
+        const input = doc().querySelector('input[type="search"]')
+        input.value = 'pizza'
+        input.dispatchEvent(new (win().Event)('input', { bubbles: true }))
+        await settle()
+        check(
+          doc().querySelectorAll('main li').length === 1 &&
+            doc().querySelector('.showcase').href.endsWith('example=food-order'),
+          'search filters both sections',
+        )
+        pass('gallery includes 13 component examples, six showcases, and search')
+      }
+
+      async function showcases() {
+        await navigate('travel-planner')
+        const mediumList = doc().querySelector('input[aria-label="Walk the lakeside trail"]')
+        const mediumContent = doc().querySelector('.trip-sheet .vue-spring-bottom-sheet__content')
+        check(
+          mediumList && getComputedStyle(mediumContent).overflowY === 'auto',
+          'itinerary list is visible and scrollable at the middle snap',
+        )
+        const scrollTop = mediumContent.scrollTop
+        mediumContent.scrollTop = mediumContent.scrollHeight
+        await settle()
+        check(mediumContent.scrollTop > scrollTop, 'itinerary list scrolls before expanding')
+        mediumContent.scrollTop = 0
+        button('Plan your day').click()
+        const walk = await waitFor(
+          () => doc().querySelector('input[aria-label="Walk the lakeside trail"]'),
+          'expanded itinerary',
+        )
+        walk.click()
+        await settle()
+        const plan = doc().querySelector('.plan')
+        check(plan.textContent.includes('90 min'), 'itinerary duration updates')
+        plan.click()
+        await waitFor(
+          () => doc().querySelector('.plan')?.textContent.includes('Plan your day'),
+          'itinerary collapse',
+        )
+        check(
+          doc().querySelectorAll('input[type="checkbox"]').length === 6,
+          'itinerary list stays visible after collapsing',
+        )
+        plan.click()
+        await waitFor(
+          () => doc().querySelector('input[aria-label="Walk the lakeside trail"]')?.checked,
+          'itinerary retains checked stop',
+        )
+        pass('travel itinerary is visible while collapsed, expands, and remembers stops')
+
+        await navigate('food-order')
+        const customize = doc().querySelector('.menu button')
+        customize.click()
+        const order = await waitFor(() => dialogs()[0], 'pizza customization')
+        order.querySelectorAll('input[type="radio"]')[1].click()
+        order.querySelector('input[type="checkbox"]').click()
+        button('Increase quantity').click()
+        await settle()
+        const add = order.querySelector('.primary')
+        check(add.textContent.includes('$44.00'), 'pizza price includes size, extras and quantity')
+        add.click()
+        await waitFor(
+          () => doc().activeElement === customize && !dialogs().length,
+          'focus returns to pizza page',
+        )
+        check(doc().querySelector('.bag').textContent.includes('$44.00'), 'bag total')
+        doc().querySelector('.bag button').click()
+        await waitFor(() => !doc().querySelector('.bag'), 'empty bag')
+        pass('pizza pricing, add and remove, and focus restoration work')
+
+        await navigate('cinema')
+        const byId = (id) => doc().querySelector(`[data-testid="${id}"]`)
+        byId('showtime-1610').click()
+        byId('cinema-choose-seats').click()
+        await waitFor(() => byId('seat-A1'), 'seat map')
+        check(
+          byId('seat-A8').disabled && byId('cinema-confirm').disabled,
+          'unavailable seats and empty confirmation are disabled',
+        )
+        byId('seat-A1').click()
+        byId('seat-F2').click()
+        await settle()
+        check(byId('cinema-total').textContent === '$32', 'seat prices depend on row')
+        byId('cinema-confirm').click()
+        const ticket = await waitFor(() => byId('cinema-ticket'), 'cinema ticket')
+        check(
+          ticket.textContent.includes('A1, F2') && ticket.textContent.includes('16:10'),
+          'ticket matches seats and showtime',
+        )
+        pass('seat map, pricing, and movie tickets work')
+
+        await navigate('city-map')
+        check(
+          doc().querySelector('.map-caption')?.textContent.includes('Aveline'),
+          'city map caption names fictional Aveline',
+        )
+        check(
+          getComputedStyle(doc().querySelector('.map-page')).backgroundImage.includes(
+            'map-fictional.webp',
+          ),
+          'city map uses the generated fictional map image',
+        )
+        const mapSheet = await waitFor(() => dialogs()[0], 'city map sheet auto-open')
+        check(mapSheet.getAttribute('aria-modal') !== 'true', 'city map sheet is non-modal')
+        const marina = [...mapSheet.querySelectorAll('.map-results li button')].find((el) =>
+          el.textContent.includes('Marina Steps'),
+        )
+        check(marina, 'Aveline suggestions include Marina Steps')
+        marina.click()
+        await settle()
+        check(
+          mapSheet.querySelector('.map-selection').textContent === 'Marina Steps',
+          'map selection shows the chosen Aveline place',
+        )
+        const handle = mapSheet.querySelector('button[aria-label="Resize map sheet"]')
+        handle.click()
+        await waitFor(
+          () => handle.getAttribute('aria-expanded') === 'true',
+          'map handle expands to the next snap',
+        )
+        const placeSearch = mapSheet.querySelector('input[aria-label="Search places"]')
+        placeSearch.value = 'granary'
+        placeSearch.dispatchEvent(new (win().Event)('input', { bubbles: true }))
+        await settle()
+        const suggestions = mapSheet.querySelectorAll('.map-results li')
+        check(
+          suggestions.length === 1 && suggestions[0].textContent.includes('Old Granary Market'),
+          'place search filters to the matching Aveline place',
+        )
+        pass('city map auto-opens, selects and filters Aveline places, and expands via its handle')
+
+        await navigate('team-message')
+        check(
+          doc().querySelector('.workspace h1')?.textContent === 'Orbit Workshop',
+          'team message workspace renders',
+        )
+        const compose = button('New message')
+        check(compose, 'new message trigger exists')
+        compose.click()
+        const chatSheet = await waitFor(() => dialogs()[0], 'new message sheet')
+        const recipientInput = chatSheet.querySelector('input[aria-label="Search recipients"]')
+        await waitFor(
+          () => doc().activeElement === recipientInput,
+          'recipient input autofocus on open',
+        )
+        check(
+          chatSheet.querySelectorAll('.people-list li').length > 1,
+          'recipient list starts unfiltered',
+        )
+        recipientInput.value = 'hannah'
+        recipientInput.dispatchEvent(new (win().Event)('input', { bubbles: true }))
+        await settle()
+        const matches = chatSheet.querySelectorAll('.people-list li')
+        check(
+          matches.length === 1 && matches[0].textContent.includes('hannah'),
+          'recipient search filters to one conversation',
+        )
+        matches[0].querySelector('button').click()
+        await waitFor(() => dialogs().length === 0, 'new message sheet closes on select')
+        check(
+          doc()
+            .querySelector('.workspace-notice')
+            ?.textContent.includes('New conversation with hannah.'),
+          'workspace notice confirms the new conversation',
+        )
+        pass('team message autofocuses recipients, filters, and confirms the selection')
+      }
+
+      async function musicDismissal() {
+        await navigate('apple-music')
+        const page = doc().querySelector('.album-page').parentElement
+        const player = doc().querySelector('.mini-player')
+        const opener = button('Open music player')
+        await doc().fonts.ready
+        win().scrollTo(0, 60)
+        await settle()
+        const scroll = win().scrollY
+        opener.click()
+        const dialog = await waitFor(() => dialogs()[0], 'music player opens')
+        await settle()
+        await Promise.all(page.getAnimations().map((animation) => animation.finished))
+        const { top, width, left } = page.getBoundingClientRect()
+        const background = getComputedStyle(page).backgroundColor
+        check(top > -scroll, 'album page recedes behind the player')
+        dialog.querySelector('.vue-spring-bottom-sheet__backdrop').click()
+        await waitFor(() => {
+          const bounds = page.getBoundingClientRect()
+          check(bounds.top <= top + 1, 'album never jumps down during dismissal')
+          check(
+            Math.abs(bounds.left + bounds.width / 2 - (left + width / 2)) < 1,
+            'album stays centered when the scrollbar returns',
+          )
+          check(
+            player.getBoundingClientRect().bottom <= win().innerHeight + 1,
+            'mini-player stays on screen',
+          )
+          if (bounds.left > 0) {
+            check(
+              getComputedStyle(doc().documentElement).backgroundColor === background,
+              'exposed edges stay dark',
+            )
+          }
+          return !dialogs().length && bounds.left === 0
+        }, 'music player dismissal finishes')
+        check(
+          win().scrollY === scroll && doc().activeElement === opener,
+          'album scroll and focus restored',
+        )
+        pass('backdrop dismissal keeps the album stable and the exposed edges dark')
       }
 
       async function snapScroll() {
@@ -269,6 +489,8 @@
       ;(async () => {
         try {
           await gallery()
+          await showcases()
+          await musicDismissal()
           await snapScroll()
           await closure()
           await stacked()
