@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-label="Vue Spring Bottom Sheet">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4fbf8"/>
+      <stop offset="1" stop-color="#e8f6f0"/>
+    </linearGradient>
+    <linearGradient id="sheetA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f7fcfa"/>
+    </linearGradient>
+    <linearGradient id="sheetB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#36d39e"/>
+      <stop offset="1" stop-color="#11b687"/>
+    </linearGradient>
+    <linearGradient id="sheetC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#09785b"/>
+      <stop offset="1" stop-color="#065f47"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#36d39e" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#36d39e" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#0b3a2c" flood-opacity="0.14"/>
+    </filter>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#0f8f6d" stroke-opacity="0.07"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="400" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="400" rx="24" fill="url(#grid)"/>
+  <circle cx="1050" cy="140" r="260" fill="url(#glow)"/>
+
+  <!-- Sheet stack -->
+  <g transform="translate(892 96)">
+    <rect x="18" y="96" width="300" height="180" rx="24" fill="url(#sheetC)" opacity="0.35"/>
+    <rect x="9" y="58" width="318" height="190" rx="24" fill="url(#sheetB)" opacity="0.6"/>
+    <g filter="url(#soft)">
+      <rect x="0" y="0" width="336" height="196" rx="26" fill="url(#sheetA)" stroke="#d9eee6"/>
+    </g>
+    <rect x="146" y="16" width="44" height="6" rx="3" fill="#cfe3db"/>
+    <rect x="26" y="46" width="132" height="14" rx="7" fill="#18221d" opacity="0.85"/>
+    <rect x="26" y="76" width="220" height="10" rx="5" fill="#18221d" opacity="0.18"/>
+    <rect x="26" y="96" width="188" height="10" rx="5" fill="#18221d" opacity="0.14"/>
+    <rect x="26" y="132" width="96" height="32" rx="16" fill="#11b687"/>
+    <rect x="134" y="132" width="96" height="32" rx="16" fill="#e6f5ef"/>
+  </g>
+
+  <!-- Logo mark -->
+  <g transform="translate(96 92) scale(1.5)">
+    <path fill="#09785b" d="M2 22 18 30l16-8v4q0 1-2 2L20 34q-2 1-4 0L4 28q-2-1-2-2Z"/>
+    <path fill="#11b687" d="M2 14 18 22l16-8v4q0 1-2 2L20 26q-2 1-4 0L4 20q-2-1-2-2Z"/>
+    <path fill="#36d39e" d="M4 8 16 2q2-1 4 0l12 6q4 2 0 4l-12 6q-2 1-4 0L4 12Q0 10 4 8"/>
+  </g>
+
+  <text x="184" y="140" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="46" font-weight="700" fill="#18221d" letter-spacing="-1">Vue Spring</text>
+  <text x="184" y="196" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="46" font-weight="700" fill="#11b687" letter-spacing="-1">Bottom Sheet</text>
+  <text x="186" y="238" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="21" fill="#3d524a">Gesture-driven sheets for Vue 3 — snap points and theming.</text>
+
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600">
+    <rect x="186" y="272" width="96" height="34" rx="17" fill="#ffffff" stroke="#d5ebe2"/>
+    <text x="234" y="294" text-anchor="middle" fill="#0b6b52">Vue 3</text>
+    <rect x="292" y="272" width="118" height="34" rx="17" fill="#ffffff" stroke="#d5ebe2"/>
+    <text x="351" y="294" text-anchor="middle" fill="#0b6b52">TypeScript</text>
+    <rect x="420" y="272" width="128" height="34" rx="17" fill="#ffffff" stroke="#d5ebe2"/>
+    <text x="484" y="294" text-anchor="middle" fill="#0b6b52">Snap points</text>
+    <rect x="558" y="272" width="118" height="34" rx="17" fill="#ffffff" stroke="#d5ebe2"/>
+    <text x="617" y="294" text-anchor="middle" fill="#0b6b52">Theming</text>
+  </g>
+</svg>
