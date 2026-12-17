@@ -12,7 +12,7 @@ and theme everything with CSS variables.
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Vue >= 3.4](https://img.shields.io/badge/vue-%3E%3D3.4-42b883.svg)](https://vuejs.org)
 
-[Live demo](https://vue-spring-bottom-sheet.douxcode.com/) ·
+[Live demo](https://vue-spring-bottom-sheet.vercel.app/) ·
 [Package docs](packages/vue-spring-bottom-sheet/README.md)
 
 </div>

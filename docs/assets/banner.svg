@@ -21,7 +21,7 @@
       <stop offset="1" stop-color="#36d39e" stop-opacity="0"/>
     </radialGradient>
     <filter id="soft" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#0b3a2c" flood-opacity="0.14"/>
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0b3a2c" flood-opacity="0.12"/>
     </filter>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M32 0H0V32" fill="none" stroke="#0f8f6d" stroke-opacity="0.07"/>
@@ -32,20 +32,20 @@
   <rect width="1280" height="400" rx="24" fill="url(#grid)"/>
   <circle cx="1050" cy="140" r="260" fill="url(#glow)"/>
 
-  <!-- Sheet stack -->
-  <g transform="translate(892 96)">
-    <rect x="18" y="96" width="300" height="180" rx="24" fill="url(#sheetC)" opacity="0.35"/>
-    <rect x="9" y="58" width="318" height="190" rx="24" fill="url(#sheetB)" opacity="0.6"/>
-    <g filter="url(#soft)">
-      <rect x="0" y="0" width="336" height="196" rx="26" fill="url(#sheetA)" stroke="#d9eee6"/>
-    </g>
-    <rect x="146" y="16" width="44" height="6" rx="3" fill="#cfe3db"/>
-    <rect x="26" y="46" width="132" height="14" rx="7" fill="#18221d" opacity="0.85"/>
-    <rect x="26" y="76" width="220" height="10" rx="5" fill="#18221d" opacity="0.18"/>
-    <rect x="26" y="96" width="188" height="10" rx="5" fill="#18221d" opacity="0.14"/>
-    <rect x="26" y="132" width="96" height="32" rx="16" fill="#11b687"/>
-    <rect x="134" y="132" width="96" height="32" rx="16" fill="#e6f5ef"/>
+  <!-- Snap-step sheets: three snap heights sharing the bottom edge -->
+  <path d="M880 400 L880 114 Q880 86 908 86 L1192 86 Q1220 86 1220 114 L1220 400 Z" fill="url(#sheetC)" opacity="0.35"/>
+  <rect x="1028" y="102" width="44" height="6" rx="3" fill="#ffffff" opacity="0.5"/>
+  <path d="M850 400 L850 166 Q850 138 878 138 L1162 138 Q1190 138 1190 166 L1190 400 Z" fill="url(#sheetB)" opacity="0.55"/>
+  <rect x="998" y="154" width="44" height="6" rx="3" fill="#ffffff" opacity="0.65"/>
+  <g filter="url(#soft)">
+    <path d="M820 400 L820 218 Q820 190 848 190 L1132 190 Q1160 190 1160 218 L1160 400 Z" fill="url(#sheetA)" stroke="#d9eee6"/>
   </g>
+  <rect x="968" y="206" width="44" height="6" rx="3" fill="#cfe3db"/>
+  <rect x="846" y="238" width="132" height="14" rx="7" fill="#18221d" opacity="0.85"/>
+  <rect x="846" y="266" width="220" height="10" rx="5" fill="#18221d" opacity="0.18"/>
+  <rect x="846" y="286" width="188" height="10" rx="5" fill="#18221d" opacity="0.14"/>
+  <rect x="846" y="322" width="96" height="32" rx="16" fill="#11b687"/>
+  <rect x="954" y="322" width="96" height="32" rx="16" fill="#e6f5ef"/>
 
   <!-- Logo mark -->
   <g transform="translate(96 92) scale(1.5)">

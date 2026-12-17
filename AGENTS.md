@@ -10,7 +10,7 @@ Two consumers depend on this code:
 1. **The npm library**, `@douxcode/vue-spring-bottom-sheet`, published from
    `packages/vue-spring-bottom-sheet`.
 2. **The demo**, `@vue-spring-bottom-sheet/demo` in `apps/demo`, a Nuxt 4 gallery deployed at
-   <https://vue-spring-bottom-sheet.douxcode.com/>.
+   <https://vue-spring-bottom-sheet.vercel.app/>.
 
 The library's public API — props, events, slots, exposed methods, and snap points — is
 documented in `packages/vue-spring-bottom-sheet/README.md`. That file ships to npm and is the

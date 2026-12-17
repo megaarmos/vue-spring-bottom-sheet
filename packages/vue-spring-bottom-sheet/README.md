@@ -13,7 +13,7 @@ A bottom sheet for Vue 3 with snap points, native-feeling gestures, and velocity
 [![Vue](https://img.shields.io/badge/vue-%3E%3D3.4-42b883)](https://vuejs.org/)
 [![minzip](https://img.shields.io/bundlephobia/minzip/@douxcode/vue-spring-bottom-sheet)](https://bundlephobia.com/package/@douxcode/vue-spring-bottom-sheet)
 
-[Live demo](https://vue-spring-bottom-sheet.douxcode.com/) · [Source](https://github.com/megaarmos/vue-spring-bottom-sheet) · [Issues](https://github.com/megaarmos/vue-spring-bottom-sheet/issues)
+[Live demo](https://vue-spring-bottom-sheet.vercel.app/) · [Source](https://github.com/megaarmos/vue-spring-bottom-sheet) · [Issues](https://github.com/megaarmos/vue-spring-bottom-sheet/issues)
 
 </div>
 

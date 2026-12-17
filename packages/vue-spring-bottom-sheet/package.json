@@ -14,7 +14,7 @@
     "typescript",
     "vue"
   ],
-  "homepage": "https://vue-spring-bottom-sheet.douxcode.com/",
+  "homepage": "https://vue-spring-bottom-sheet.vercel.app/",
   "bugs": {
     "url": "https://github.com/megaarmos/vue-spring-bottom-sheet/issues"
   },
