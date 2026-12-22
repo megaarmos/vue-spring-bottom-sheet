@@ -86,7 +86,7 @@ pushing.
 - [ ] `bun run check` passes locally
 - [ ] Tests cover changed logic, especially snap math in
       `packages/vue-spring-bottom-sheet/tests/snapPoints.test.ts`
-- [ ] Public API changes are documented in `packages/vue-spring-bottom-sheet/README.md`
+- [ ] Public API changes are documented in `packages/vue-spring-bottom-sheet/docs/`
 - [ ] New behaviour is demonstrated in `apps/demo`
 - [ ] Commits are conventional and no versions or changelogs were edited by hand
 

@@ -13,7 +13,8 @@ and theme everything with CSS variables.
 [![Vue >= 3.4](https://img.shields.io/badge/vue-%3E%3D3.4-42b883.svg)](https://vuejs.org)
 
 [Live demo](https://vue-spring-bottom-sheet.vercel.app/) ·
-[Package docs](packages/vue-spring-bottom-sheet/README.md)
+[Package docs](packages/vue-spring-bottom-sheet/docs/README.md) ·
+[v3 to v4 migration](packages/vue-spring-bottom-sheet/docs/migration-v4.md)
 
 </div>
 
@@ -22,8 +23,8 @@ drag handle, a scrollable content region, an optional backdrop, and snap points 
 viewport height, with plain CSS and one runtime dependency.
 
 This repository is a Bun + Turbo monorepo that holds the library and a Nuxt demo which exercises
-it. Props, events, slots, exposed methods, and snap behaviour are documented in the
-[package README](packages/vue-spring-bottom-sheet/README.md).
+it. Props, events, slots, exposed methods, and snap behaviour are covered in the
+[package documentation](packages/vue-spring-bottom-sheet/docs/README.md).
 
 ## Packages
 
@@ -62,8 +63,9 @@ const isOpen = ref(false)
 </template>
 ```
 
-The [package README](packages/vue-spring-bottom-sheet/README.md) covers every prop, event, exposed
-method, snap point rule, and CSS variable, plus both APIs.
+See the [API reference](packages/vue-spring-bottom-sheet/docs/api-reference.md) for props, events,
+and exposed methods, or the [sheet APIs guide](packages/vue-spring-bottom-sheet/docs/usage.md) for
+compound parts and slots.
 
 ## Development
 
@@ -96,7 +98,8 @@ reach the demo after a rebuild.
 
 ```text
 apps/demo/                          Nuxt 4 gallery of sheet examples
-packages/vue-spring-bottom-sheet/   Library source, tests, and package README
+packages/vue-spring-bottom-sheet/   Library source, tests, and documentation
+  docs/                             Consumer guides and API reference
   src/                              Components, gesture and snap utilities, styles
   tests/                            bun tests and a manual gesture harness
 docs/assets/                        Banner and logo used by these docs

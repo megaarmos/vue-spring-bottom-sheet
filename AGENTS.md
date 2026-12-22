@@ -13,9 +13,8 @@ Two consumers depend on this code:
    <https://vue-spring-bottom-sheet.vercel.app/>.
 
 The library's public API — props, events, slots, exposed methods, and snap points — is
-documented in `packages/vue-spring-bottom-sheet/README.md`. That file ships to npm and is the
-source of truth for consumers. The root `README.md` is the repository front door and only links to
-it.
+documented in `packages/vue-spring-bottom-sheet/docs/`. The package README links to these pages,
+which ship with the library on npm. The root `README.md` is the repository front door.
 
 ## Repo map
 
@@ -39,7 +38,8 @@ it.
 │   ├── src/style.css                  Shipped stylesheet, theme variables, transitions
 │   ├── tests/snapPoints.test.ts       bun tests for snap math
 │   ├── tests/gestures.html            Manual in-browser gesture harness
-│   └── README.md                      Consumer docs; published to npm
+│   ├── docs/                          Consumer guides and API reference; published to npm
+│   └── README.md                      npm package overview and links
 ├── docs/assets/banner.svg             Hero banner used by the root and package READMEs
 ├── .github/workflows/ci.yml           Checks on every PR; release on pushes to master/alpha
 ├── turbo.json                         build/dev/typecheck task graph
@@ -198,7 +198,7 @@ still serves an old bundle, refresh it or restart the dev command.
    optional it will not force you to add one — an omitted default reaches the component as
    `undefined`.
 3. Read it via `props` in `src/VueSpringBottomSheet.vue` and wire the behaviour there.
-4. Document it in `packages/vue-spring-bottom-sheet/README.md`.
+4. Document it in `packages/vue-spring-bottom-sheet/docs/api-reference.md`.
 5. Cover it in `apps/demo` so it can be checked by hand.
 6. Rebuild the library before checking the demo.
 
@@ -207,7 +207,7 @@ still serves an old bundle, refresh it or restart the dev command.
 1. Export a `defineComponent` from `src/SheetParts.ts` that reads `sheetContextKey` through
    `useSheetContext`, uses `inheritAttrs: false` and `mergeProps`, and returns a single `h()` tree.
 2. Attach it to the `Sheet` object in `src/index.ts`.
-3. Document the markup in `packages/vue-spring-bottom-sheet/README.md`.
+3. Document the markup in `packages/vue-spring-bottom-sheet/docs/usage.md`.
 4. Use it in a demo example.
 
 ### Changing snap math
@@ -238,9 +238,7 @@ still serves an old bundle, refresh it or restart the dev command.
 - The working tree may contain uncommitted demo work. Do not revert, reformat, or overwrite it.
 - Tests need no DOM or browser. Adding DOM-dependent tests means choosing a new runner, which is a
   dependency decision.
-- `files` in the package manifest limits npm contents to `dist`, `README.md`, and `LICENSE`. The
-  package README is user-facing documentation, not a scratchpad, and it is not the same document as
-  the root README.
+- `files` in the package manifest limits npm contents to `dist`, `docs`, `README.md`, and `LICENSE`.
 - The demo disables Nuxt DevTools by default; set `NUXT_DEVTOOLS=true` to enable it.
 - `bun run typecheck` depends on `^build`, so it will rebuild workspace dependencies before
   type-checking.
@@ -252,7 +250,7 @@ still serves an old bundle, refresh it or restart the dev command.
 - [ ] `bun run test` passes
 - [ ] `bun run typecheck` passes
 - [ ] `bun run build` succeeds
-- [ ] Public API changes are documented in the package README and covered by a demo example
+- [ ] Public API changes are documented in the package `docs/` and covered by a demo example
 - [ ] No version bump and no changelog edit; semantic-release owns both
 
 ## Where to look first
